@@ -45,6 +45,7 @@ if(state.active&&!state.categories.some(category=>category.id===state.active.sub
 state.deletedSessions=liveDeletedSessions(state.deletedSessions);
 localStorage.setItem('zhishi-state',JSON.stringify(state));
 let page = 'today';
+let weeklyChartMode = 'categories';
 let startMode = 'focus';
 let selectedReleaseVersion = null;
 let timerTick;
@@ -258,13 +259,34 @@ function historyView() {
   <div id="history-results">${Object.entries(groups).sort(([a],[b])=>b.localeCompare(a)).map(([date,items])=>`<section class="date-group"><header><b>${date===localDay()?tx('今天','Today'):date}</b><span>${minsText(items.reduce((a,s)=>a+s.minutes,0))}</span></header>${items.map(sessionCard).join('')}</section>`).join('')}</div>`;
 }
 function sessionCard(s) { return `<article class="session" data-id="${s.id}" tabindex="0" aria-label="${tx('查看记录','View record')}：${escapeHtml(s.title)}"><i style="--tone:${categoryColor(s.subject)}">${escapeHtml(categoryIcon(s.subject))}</i><div><b>${escapeHtml(s.title)}</b><small>${s.start} · ${escapeHtml(subjectName(s.subject))}</small></div><span class="session-actions"><strong>${minsText(s.minutes)}</strong><button class="view-session" data-view-id="${s.id}">${tx('查看','View')}</button><button class="edit-session" data-edit-id="${s.id}">${tx('编辑','Edit')}</button><button class="delete-session" data-delete-id="${s.id}" aria-label="${tx('删除记录','Delete record')}">×</button></span></article>`; }
+function weeklyChartData(now=new Date()){
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(6-i));return {key:localDay(d),label:(isEn()?['S','M','T','W','T','F','S']:'日一二三四五六')[d.getDay()],m:0,byCategory:new Map()}});
+  const dates=new Map(days.map(day=>[day.key,day]));
+  const categories=[...state.categories.map(category=>({id:category.id,name:subjectName(category.id),color:category.color})),{id:null,name:tx('未分类','Uncategorized'),color:'#d9ddd8'}];
+  const categoryIds=new Set(state.categories.map(category=>category.id));
+  state.sessions.forEach(session=>{
+    const day=dates.get(session.date);if(!day)return;
+    const id=categoryIds.has(session.subject)?session.subject:null;
+    day.m+=session.minutes;day.byCategory.set(id,(day.byCategory.get(id)||0)+session.minutes);
+  });
+  return {days,categories:categories.filter(category=>days.some(day=>day.byCategory.has(category.id))),max:Math.max(60,...days.map(day=>day.m))};
+}
+function weeklyChartView({days,categories,max}){
+  const stacked=weeklyChartMode==='categories';
+  const legend=stacked?categories.map(category=>`<span class="weekly-legend-item" title="${escapeHtml(category.name)}"><i style="--category-color:${category.color}" aria-hidden="true"></i><span>${escapeHtml(category.name)}</span></span>`).join(''):`<span class="weekly-legend-item"><i class="weekly-total-key" aria-hidden="true"></i><span>${tx('总时长','Total time')}</span></span>`;
+  return `<section class="chart-card weekly-chart"><div class="section-head"><div><p class="eyebrow">LAST 7 DAYS</p><h2>${tx('一周节奏','Weekly rhythm')}</h2></div></div><div class="weekly-toolbar"><div class="weekly-mode" role="group" aria-label="${tx('图表显示方式','Chart display mode')}">${[['total',tx('总计','Total')],['categories',tx('分类','Categories')]].map(([mode,label])=>`<button type="button" data-weekly-mode="${mode}" aria-pressed="${weeklyChartMode===mode}">${label}</button>`).join('')}</div><div class="weekly-legend" tabindex="0" role="group" aria-label="${tx('分类图例，可横向滚动','Chart legend, scroll horizontally')}">${legend||`<span class="weekly-legend-empty">${tx('暂无记录','No records')}</span>`}</div></div><div class="bars weekly-bars">${days.map(day=>{
+    const parts=categories.filter(category=>day.byCategory.has(category.id));
+    const description=`${day.key} · ${minsText(day.m)}${stacked?parts.map(category=>` · ${category.name}: ${minsText(day.byCategory.get(category.id))}`).join(''):''}`;
+    const bar=!day.m?'<i class="weekly-empty" aria-hidden="true"></i>':stacked?`<i class="weekly-stack" style="height:${day.m/max*140}px" aria-hidden="true">${parts.map(category=>`<b class="weekly-segment" style="height:${day.byCategory.get(category.id)/day.m*100}%;--category-color:${category.color}" title="${escapeHtml(category.name)}: ${minsText(day.byCategory.get(category.id))}"></b>`).join('')}</i>`:`<i style="height:${day.m/max*140}px" aria-hidden="true"></i>`;
+    return `<div role="img" aria-label="${escapeHtml(description)}"><span aria-hidden="true">${day.m?Math.round(day.m/60*10)/10:''}</span>${bar}<small aria-hidden="true">${day.label}</small></div>`;
+  }).join('')}</div></section>`;
+}
 function insightsView() {
-  const last7 = Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=localDay(d);return {key,label:(isEn()?['S','M','T','W','T','F','S']:'日一二三四五六')[d.getDay()],m:state.sessions.filter(s=>s.date===key).reduce((a,s)=>a+s.minutes,0)}});
-  const max=Math.max(60,...last7.map(x=>x.m));
+  const weekly=weeklyChartData(),last7=weekly.days;
   const totals=[...state.categories.map(category=>({id:category.id,name:subjectName(category.id),color:category.color})),{id:null,name:tx('未分类','Uncategorized'),color:'#d9ddd8'}].map(category=>({...category,m:state.sessions.filter(s=>s.subject===category.id).reduce((a,s)=>a+s.minutes,0)}));
   return `<section class="page-title compact"><p class="eyebrow">INSIGHTS</p><h1>${tx('学习趋势','Study trends')}</h1><p>${tx('理解时间如何被使用。','See how your time is being used.')}</p></section>
   <section class="stat-row"><div><small>${tx('本周学习','This week')}</small><b>${minsText(last7.reduce((a,x)=>a+x.m,0))}</b></div><div><small>${tx('连续学习','Study streak')}</small><b>${streak()} ${tx('天','days')}</b></div></section>
-  <section class="chart-card"><div class="section-head"><div><p class="eyebrow">LAST 7 DAYS</p><h2>${tx('一周节奏','Weekly rhythm')}</h2></div></div><div class="bars">${last7.map(x=>`<div><span>${x.m?Math.round(x.m/60*10)/10:''}</span><i style="height:${Math.max(6,x.m/max*140)}px"></i><small>${x.label}</small></div>`).join('')}</div></section>
+  ${weeklyChartView(weekly)}
   <section class="chart-card"><p class="eyebrow">SUBJECTS</p><h2>${tx('分类分布','Category breakdown')}</h2><div class="subject-totals">${totals.map(x=>`<div><span><i style="background:${x.color}"></i>${escapeHtml(x.name)}</span><b>${minsText(x.m)}</b></div>`).join('')}</div></section>
   ${heatmapView()}`;
 }
@@ -445,6 +467,10 @@ function render(){
   $app.innerHTML=shell((views[page]||todayView)()); bind();
 }
 function bind(){
+  document.querySelectorAll('[data-weekly-mode]').forEach(button=>button.onclick=()=>{
+    if(!['total','categories'].includes(button.dataset.weeklyMode)||weeklyChartMode===button.dataset.weeklyMode)return;
+    weeklyChartMode=button.dataset.weeklyMode;render();document.querySelector(`[data-weekly-mode="${weeklyChartMode}"]`)?.focus({preventScroll:true});
+  });
   document.querySelectorAll('[data-restore-deleted]').forEach(el=>el.onclick=()=>restoreDeletedSession(el.dataset.restoreDeleted));
   document.querySelectorAll('[data-permanent-delete]').forEach(el=>el.onclick=()=>permanentlyDeleteSession(el.dataset.permanentDelete));
   document.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>{if(el.dataset.page==='add'&&page!=='add')startMode='focus';page=el.dataset.page;render();scrollTo(0,0)});

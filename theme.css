@@ -12,6 +12,22 @@
 .trash-actions button{min-height:44px;padding:10px 14px;border:1px solid var(--theme-accent);border-radius:12px;background:var(--theme-soft);color:var(--ink);font:inherit;font-size:13px}
 .trash-actions .trash-permanent{background:transparent;color:var(--danger,#a35145);border-color:currentColor}
 .bars i{background:var(--lime)}
+.weekly-toolbar{display:flex;align-items:center;gap:10px;min-width:0;margin:8px 0 2px}
+.weekly-mode{display:flex;flex-shrink:0;gap:2px;padding:2px;border-radius:10px;background:var(--surface-raised,var(--theme-soft))}
+.weekly-mode button{min-height:32px;padding:5px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:11px;line-height:1.4;cursor:pointer}
+.weekly-mode button[aria-pressed="true"]{background:var(--surface,var(--paper));border-color:var(--theme-accent);color:var(--ink);font-weight:700}
+.weekly-legend{display:flex;flex:1;align-items:center;gap:10px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 0;color:var(--muted);font-size:10px}
+.weekly-legend-item{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;white-space:nowrap}
+.weekly-legend-item>span{max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.weekly-legend-item i{width:7px;height:7px;flex-shrink:0;border-radius:2px;background:var(--category-color)}
+.weekly-legend-item .weekly-total-key{background:var(--lime)}
+.weekly-legend-empty{white-space:nowrap}
+.weekly-mode button:focus-visible,.weekly-legend:focus-visible{outline:2px solid var(--theme-accent);outline-offset:2px}
+.weekly-bars>div{min-width:0;height:180px}
+.weekly-bars>div>i{flex-shrink:0}
+.weekly-bars .weekly-stack{display:flex;flex-direction:column-reverse;flex-shrink:0;overflow:hidden;background:transparent}
+.weekly-segment{display:block;flex-shrink:0;width:100%;background:var(--category-color)}
+.weekly-bars .weekly-empty{height:2px;background:var(--border,#dfe4dc)}
 /* Let long English labels wrap without widening the two-column grid. */
 .subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .subject-card{min-width:0;height:auto;min-height:155px}
