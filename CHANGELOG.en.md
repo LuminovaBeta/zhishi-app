@@ -1,5 +1,50 @@
 # Changelog
 
+## v1.1.2 - 2026-12-01
+
+### Added
+
+- Add the Classic Dark theme with charcoal backgrounds and muted forest-green accents.
+- Add Recently Deleted, keeping deleted study records on the device for seven days with options to restore or permanently delete them.
+- Add a Focus / Timed Practice mode selector to the Start page, with Chinese and English labels.
+- Add category-colored stacked bars to the weekly chart while retaining daily total durations.
+- Add a Total / Categories toggle and a compact, horizontally scrollable single-row legend to the weekly chart.
+
+### Improved
+
+- Highlight the selected record on long press while slightly blurring and dimming other records. Double-tap outside the selected record to dismiss its actions.
+- Switch the selected record with another long press, and clear the blur when searching, navigating, or opening a record action dialog.
+- Give the long-press hint a translucent frosted-glass effect that adapts to light and dark themes.
+- Keep long-press action buttons inline on the right of record cards on mobile instead of placing them below.
+- Move Uncategorized to the end of the category list when starting a focus session.
+- Replace system confirmation and alert dialogs with in-app dialogs, and use automatically dismissing toast notifications for success messages.
+- Replace numeric input for backup import modes with Merge / Replace buttons.
+- Improve keyboard navigation, focus management, and nested dialog handling.
+- Adapt pages, forms, dialogs, navigation, and charts to the dark theme while preserving custom category colors.
+- Show only categories with records in the current weekly chart range. Archived categories retain their colors, and Uncategorized uses gray.
+
+### Fixed
+
+- Fix click handling after a long press or drag to prevent accidental record actions.
+- Prevent deletion, restoration, permanent deletion, and import operations from updating in-memory data when local storage writes fail.
+- Handle duplicate records and ID conflicts during restoration to avoid duplicate entries or conflicting identifiers.
+- Fix keyboard handling on record action buttons so Enter or Space does not accidentally open record details.
+
+### Removed
+
+- Remove system confirmation dialogs, alerts, and the import mode input prompt from the updated flows in favor of in-app interactions.
+- Exclude Recently Deleted records and their deletion metadata from exported backups.
+
+### Notes
+
+- Timed Practice currently provides only a mode entry and placeholder. Practice settings and timing are not implemented yet.
+- Recently Deleted records are stored only on the device and excluded from statistics. Restored records are included in statistics and exports again.
+- Expired records are cleared on the next app startup or page render.
+- Restoring a record whose category was deleted assigns it to Uncategorized. Archived category associations are preserved.
+- Merging a backup removes matching entries from Recently Deleted. Replacing data prompts for confirmation and clears Recently Deleted on the device.
+- Older backups remain compatible. Backups exported before a record was deleted may still contain that record.
+- File pickers, system share sheets, and browser installation prompts continue to use their native interfaces.
+
 ## v1.1.1 - 2026-10-15
 
 ### Added

@@ -3,6 +3,168 @@
 // The UI sorts versions and derives section counts automatically.
 export const releaseNotes=[
   {
+    "version": "1.1.2",
+    "date": "2026-12-01",
+    "summary": [
+      "新增经典深色、误删恢复与分类周统计，优化记录交互及应用内弹窗。",
+      "Add Classic Dark, deleted record recovery, and category-based weekly charts; refine record interactions and dialogs."
+    ],
+    "sections": [
+      {
+        "title": [
+          "新增",
+          "Added"
+        ],
+        "items": [
+          [
+            "新增“经典深色”主题，采用深灰黑背景与低饱和森林绿强调色。",
+            "Add the Classic Dark theme with charcoal backgrounds and muted forest-green accents."
+          ],
+          [
+            "新增“最近删除”，学习记录删除后在本机保留 7 天，支持恢复和永久删除。",
+            "Add Recently Deleted, keeping deleted study records on the device for seven days with options to restore or permanently delete them."
+          ],
+          [
+            "开始页面新增“普通专注 / 限时练习”模式选择器，支持中英文显示。",
+            "Add a Focus / Timed Practice mode selector to the Start page, with Chinese and English labels."
+          ],
+          [
+            "周统计图支持按分类颜色堆叠显示，保留每天的总时长。",
+            "Add category-colored stacked bars to the weekly chart while retaining daily total durations."
+          ],
+          [
+            "周统计图新增“总计 / 分类”切换及紧凑的单行颜色图例，支持横向滚动。",
+            "Add a Total / Categories toggle and a compact, horizontally scrollable single-row legend to the weekly chart."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "优化",
+          "Improved"
+        ],
+        "items": [
+          [
+            "记录页长按后突出当前记录，其他记录轻微模糊、变淡；双击其他区域可退出操作状态。",
+            "Highlight the selected record on long press while slightly blurring and dimming other records. Double-tap outside the selected record to dismiss its actions."
+          ],
+          [
+            "支持长按切换操作记录，搜索、切换页面或打开操作窗口时自动清除模糊状态。",
+            "Switch the selected record with another long press, and clear the blur when searching, navigating, or opening a record action dialog."
+          ],
+          [
+            "长按操作提示采用半透明毛玻璃效果，适配浅色与深色主题。",
+            "Give the long-press hint a translucent frosted-glass effect that adapts to light and dark themes."
+          ],
+          [
+            "手机端记录页长按展开的按钮保持在记录右侧同一行，不再显示在下方。",
+            "Keep long-press action buttons inline on the right of record cards on mobile instead of placing them below."
+          ],
+          [
+            "开始专注时，将“未分类”选项调整至分类列表末尾。",
+            "Move Uncategorized to the end of the category list when starting a focus session."
+          ],
+          [
+            "系统确认框和提示框统一替换为应用内弹窗，成功提示改为自动消失的轻提示。",
+            "Replace system confirmation and alert dialogs with in-app dialogs, and use automatically dismissing toast notifications for success messages."
+          ],
+          [
+            "导入备份改用“合并导入 / 覆盖导入”按钮选择，不再要求输入数字。",
+            "Replace numeric input for backup import modes with Merge / Replace buttons."
+          ],
+          [
+            "完善弹窗的键盘操作、焦点管理和多层弹窗处理。",
+            "Improve keyboard navigation, focus management, and nested dialog handling."
+          ],
+          [
+            "深色主题适配页面、表单、弹窗、导航和图表，分类自定义颜色保持不变。",
+            "Adapt pages, forms, dialogs, navigation, and charts to the dark theme while preserving custom category colors."
+          ],
+          [
+            "周统计图例仅展示当前统计范围内有记录的分类，已归档分类保留原色，未分类使用灰色。",
+            "Show only categories with records in the current weekly chart range. Archived categories retain their colors, and Uncategorized uses gray."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "修复",
+          "Fixed"
+        ],
+        "items": [
+          [
+            "修正记录长按交互中的点击处理，避免长按结束或滑动后误触记录操作。",
+            "Fix click handling after a long press or drag to prevent accidental record actions."
+          ],
+          [
+            "避免删除、恢复、永久删除及导入操作在本地保存失败时仍更新内存状态。",
+            "Prevent deletion, restoration, permanent deletion, and import operations from updating in-memory data when local storage writes fail."
+          ],
+          [
+            "处理记录恢复时的重复数据和 ID 冲突，避免重复恢复或记录标识冲突。",
+            "Handle duplicate records and ID conflicts during restoration to avoid duplicate entries or conflicting identifiers."
+          ],
+          [
+            "修正记录操作按钮的键盘响应，避免按下回车或空格时误打开记录详情。",
+            "Fix keyboard handling on record action buttons so Enter or Space does not accidentally open record details."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "移除",
+          "Removed"
+        ],
+        "items": [
+          [
+            "移除已替换场景中的系统默认确认框、提示框及导入方式输入框，改用应用内交互。",
+            "Remove system confirmation dialogs, alerts, and the import mode input prompt from the updated flows in favor of in-app interactions."
+          ],
+          [
+            "导出备份不包含最近删除中的记录及其删除时间等信息。",
+            "Exclude Recently Deleted records and their deletion metadata from exported backups."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "说明",
+          "Notes"
+        ],
+        "items": [
+          [
+            "“限时练习”目前仅提供模式入口和占位说明，尚未实现练习配置及计时功能。",
+            "Timed Practice currently provides only a mode entry and placeholder. Practice settings and timing are not implemented yet."
+          ],
+          [
+            "最近删除仅保存在本机，不参与统计；恢复后重新参与统计和导出。",
+            "Recently Deleted records are stored only on the device and excluded from statistics. Restored records are included in statistics and exports again."
+          ],
+          [
+            "最近删除中的记录到期后，在下次启动或页面渲染时清理。",
+            "Expired records are cleared on the next app startup or page render."
+          ],
+          [
+            "恢复记录时，原分类已删除则改为“未分类”，已归档分类仍保留关联。",
+            "Restoring a record whose category was deleted assigns it to Uncategorized. Archived category associations are preserved."
+          ],
+          [
+            "合并导入会清理重复的回收站条目；覆盖导入会提示并清空本机最近删除。",
+            "Merging a backup removes matching entries from Recently Deleted. Replacing data prompts for confirmation and clears Recently Deleted on the device."
+          ],
+          [
+            "保持旧版备份兼容，删除前导出的旧备份仍可能包含已删除记录。",
+            "Older backups remain compatible. Backups exported before a record was deleted may still contain that record."
+          ],
+          [
+            "文件选择器、系统分享面板和浏览器安装提示保持原有系统界面。",
+            "File pickers, system share sheets, and browser installation prompts continue to use their native interfaces."
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.1.1",
     "date": "2026-10-15",
     "summary": [
