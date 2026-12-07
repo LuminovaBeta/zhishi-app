@@ -277,8 +277,19 @@ function weeklyChartView({days,categories,max}){
   return `<section class="chart-card weekly-chart"><div class="section-head"><div><p class="eyebrow">LAST 7 DAYS</p><h2>${tx('一周节奏','Weekly rhythm')}</h2></div></div><div class="weekly-toolbar"><div class="weekly-mode" role="group" aria-label="${tx('图表显示方式','Chart display mode')}">${[['total',tx('总计','Total')],['categories',tx('分类','Categories')]].map(([mode,label])=>`<button type="button" data-weekly-mode="${mode}" aria-pressed="${weeklyChartMode===mode}">${label}</button>`).join('')}</div><div class="weekly-legend" tabindex="0" role="group" aria-label="${tx('分类图例，可横向滚动','Chart legend, scroll horizontally')}">${legend||`<span class="weekly-legend-empty">${tx('暂无记录','No records')}</span>`}</div></div><div class="bars weekly-bars">${days.map(day=>{
     const parts=categories.filter(category=>day.byCategory.has(category.id));
     const description=`${day.key} · ${minsText(day.m)}${stacked?parts.map(category=>` · ${category.name}: ${minsText(day.byCategory.get(category.id))}`).join(''):''}`;
-    const bar=!day.m?'<i class="weekly-empty" aria-hidden="true"></i>':stacked?`<i class="weekly-stack" style="height:${day.m/max*140}px" aria-hidden="true">${parts.map(category=>`<b class="weekly-segment" style="height:${day.byCategory.get(category.id)/day.m*100}%;--category-color:${category.color}" title="${escapeHtml(category.name)}: ${minsText(day.byCategory.get(category.id))}"></b>`).join('')}</i>`:`<i style="height:${day.m/max*140}px" aria-hidden="true"></i>`;
-    return `<div role="img" aria-label="${escapeHtml(description)}"><span aria-hidden="true">${day.m?Math.round(day.m/60*10)/10:''}</span>${bar}<small aria-hidden="true">${day.label}</small></div>`;
+    const height=day.m/max*140;
+    let bar='<i class="weekly-empty" aria-hidden="true"></i>';
+    if(stacked && day.m){
+      const segments=parts.map(category=>{
+        const minutes=day.byCategory.get(category.id);
+        const duration=tx(`${minutes} 分钟`,`${minutes} min`);
+        return `<button type="button" class="weekly-segment" style="height:${minutes/day.m*100}%;--category-color:${category.color}" data-duration="${duration}" aria-pressed="false" aria-label="${escapeHtml(category.name)} · ${duration}"></button>`;
+      }).join('');
+      bar=`<i class="weekly-stack" style="height:${height}px">${segments}</i>`;
+    }else if(day.m){
+      bar=`<i style="height:${height}px" aria-hidden="true"></i>`;
+    }
+    return `<div role="${stacked?'group':'img'}" aria-label="${escapeHtml(description)}"><span class="weekly-value" aria-hidden="true">${day.m?Math.round(day.m/60*10)/10:''}</span>${bar}<small aria-hidden="true">${day.label}</small></div>`;
   }).join('')}</div></section>`;
 }
 function insightsView() {
@@ -474,6 +485,21 @@ function render(){
   $app.innerHTML=shell((views[page]||todayView)()); bind();
 }
 function bind(){
+  const chart=document.querySelector('.weekly-chart');
+  if(chart){
+    chart.onclick=event=>{
+      const segment=event.target.closest('.weekly-segment');
+      const previous=chart.querySelector('.weekly-segment[aria-pressed="true"]');
+      if(previous){
+        previous.setAttribute('aria-pressed','false');
+        previous.closest('[role="group"]').querySelector('.weekly-value').removeAttribute('data-duration');
+      }
+      if(segment && segment!==previous){
+        segment.setAttribute('aria-pressed','true');
+        segment.closest('[role="group"]').querySelector('.weekly-value').dataset.duration=segment.dataset.duration;
+      }
+    };
+  }
   document.querySelectorAll('[data-weekly-mode]').forEach(button=>button.onclick=()=>{
     if(!['total','categories'].includes(button.dataset.weeklyMode)||weeklyChartMode===button.dataset.weeklyMode)return;
     weeklyChartMode=button.dataset.weeklyMode;render();document.querySelector(`[data-weekly-mode="${weeklyChartMode}"]`)?.focus({preventScroll:true});

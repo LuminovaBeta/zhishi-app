@@ -26,7 +26,13 @@
 .weekly-bars>div{min-width:0;height:180px}
 .weekly-bars>div>i{flex-shrink:0}
 .weekly-bars .weekly-stack{display:flex;flex-direction:column-reverse;flex-shrink:0;overflow:hidden;background:transparent}
-.weekly-segment{display:block;flex-shrink:0;width:100%;background:var(--category-color)}
+.weekly-segment{display:block;flex-shrink:0;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:var(--category-color);cursor:pointer;touch-action:manipulation}
+.weekly-segment[aria-pressed="true"],.weekly-segment:focus-visible{outline:1px solid var(--ink);outline-offset:-1px}
+.weekly-value{position:relative;width:100%;text-align:center}
+.weekly-value[data-duration]{color:transparent}
+.weekly-value[data-duration]::after{content:attr(data-duration);position:absolute;z-index:1;bottom:0;left:50%;transform:translateX(-50%);padding:1px 4px;border-radius:4px;background:var(--surface,white);color:var(--ink);white-space:nowrap;font-size:11px;pointer-events:none}
+.weekly-bars>div:first-child .weekly-value::after{left:0;transform:none}
+.weekly-bars>div:last-child .weekly-value::after{left:auto;right:0;transform:none}
 .weekly-bars .weekly-empty{height:2px;background:var(--border,#dfe4dc)}
 /* Let long English labels wrap without widening the two-column grid. */
 .subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
