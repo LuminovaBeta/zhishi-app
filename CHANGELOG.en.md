@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.2.0 - 2026-12-08
+
+### Added
+
+- Create review plans under More → Review. Enter a material type, title, and first study date, with an optional source link and notes. Reviews default to 1, 3, 7, 14, and 30 days after the first study date. You can also set custom intervals and preview every date before saving.
+- Track today’s review progress and preview tomorrow’s tasks. Overdue reviews appear first. Completing one shifts the remaining dates to preserve the planned intervals. Undo a completion on the same day to restore the previous schedule.
+- Browse one to four weeks in the review calendar, starting on Monday of the current week. Select a date to see its tasks. The calendar remembers the number of weeks you chose.
+- Search materials by title, filter by type or plan status, view review history, edit materials, end a plan early, or delete a material.
+
+### Improved
+
+- Rename the Me tab to More, where you can still find your profile and settings.
+- In the Weekly Rhythm chart’s Categories mode, tap a colored segment to see the time spent on that category that day. A thin outline marks the selected segment, and the duration appears above the bar. Tap the segment again or tap empty chart space to restore the daily total.
+- Highlight the longest study day in the 13-week activity heatmap with a theme-colored border while preserving its heatmap fill. All days tied for the highest total are highlighted.
+
+### Notes
+
+- Review plans, completion history, and calendar preferences are stored separately on this device. Existing JSON backups do not include review data.
+
 ## v1.1.2 - 2026-12-01
 
 ### Added

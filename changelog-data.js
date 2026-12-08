@@ -3,6 +3,72 @@
 // The UI sorts versions and derives section counts automatically.
 export const releaseNotes=[
   {
+    "version": "1.2.0",
+    "date": "2026-12-08",
+    "summary": [
+      "新增间隔复习规划，可点选周统计图查看分类用时，并在热力图中查看最长学习日。",
+      "Plan spaced reviews, tap weekly chart segments for category totals, and spot your longest study days on the heatmap."
+    ],
+    "sections": [
+      {
+        "title": [
+          "新增",
+          "Added"
+        ],
+        "items": [
+          [
+            "在「更多 → 复习」中创建复习计划，可填写内容类型、名称、首次学习日期、原文链接和备注。默认在首次学习后的第 1、3、7、14、30 天复习，也可自定义间隔，保存前可预览全部日期。",
+            "Create review plans under More → Review. Enter a material type, title, and first study date, with an optional source link and notes. Reviews default to 1, 3, 7, 14, and 30 days after the first study date. You can also set custom intervals and preview every date before saving."
+          ],
+          [
+            "查看今日复习进度及明日任务。逾期任务优先显示，完成后按实际完成日期顺延后续安排；当天可撤销完成操作，恢复原排期。",
+            "Track today’s review progress and preview tomorrow’s tasks. Overdue reviews appear first. Completing one shifts the remaining dates to preserve the planned intervals. Undo a completion on the same day to restore the previous schedule."
+          ],
+          [
+            "复习日历从周一开始，可显示本周起的 1–4 周。点击日期可查看当天任务，应用会记住上次选择的周数。",
+            "Browse one to four weeks in the review calendar, starting on Monday of the current week. Select a date to see its tasks. The calendar remembers the number of weeks you chose."
+          ],
+          [
+            "支持按名称搜索复习内容、按类型或计划状态筛选，查看复习历史、编辑内容、提前结束计划或删除内容。",
+            "Search materials by title, filter by type or plan status, view review history, edit materials, end a plan early, or delete a material."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "优化",
+          "Improved"
+        ],
+        "items": [
+          [
+            "底部导航「我的」调整为「更多」，原个人资料和设置仍可从此处访问。",
+            "Rename the Me tab to More, where you can still find your profile and settings."
+          ],
+          [
+            "在「一周节奏」的分类模式中，点选柱状图色块即可查看该分类当天的累计用时。选中色块带细描边，柱顶仅显示时长；再次点选或点击图表空白处即可恢复当天总时长。",
+            "In the Weekly Rhythm chart’s Categories mode, tap a colored segment to see the time spent on that category that day. A thin outline marks the selected segment, and the duration appears above the bar. Tap the segment again or tap empty chart space to restore the daily total."
+          ],
+          [
+            "近 13 周学习活跃度热力图用主题色边框标记累计学习时长最长的日期，保留原有热力填色。并列最长的日期均会标记。",
+            "Highlight the longest study day in the 13-week activity heatmap with a theme-colored border while preserving its heatmap fill. All days tied for the highest total are highlighted."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "说明",
+          "Notes"
+        ],
+        "items": [
+          [
+            "复习计划、完成历史和日历偏好单独保存在本机。现有 JSON 备份不包含这些复习数据。",
+            "Review plans, completion history, and calendar preferences are stored separately on this device. Existing JSON backups do not include review data."
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.1.2",
     "date": "2026-12-01",
     "summary": [
