@@ -11,7 +11,8 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
   const ctx=vm.createContext({console,document:{querySelector:s=>s==='#app'?root:queryAll(s)[0]||null,querySelectorAll:queryAll,documentElement:{dataset:{}},addEventListener(){},removeEventListener(){}},window:{addEventListener(){}},navigator:{},localStorage:{getItem:()=>null,setItem(){}},clearInterval(){},setInterval(){},clearTimeout(){},scrollTo(){}});
   const data=new vm.SourceTextModule(read('changelog-data.js'),{context:ctx});
   const app=new vm.SourceTextModule(read('app.js')+'\nglobalThis.check={state,render,addView};',{context:ctx});
-  await app.link(()=>data);await app.evaluate();
+  const review=new vm.SourceTextModule(read('review.js'),{context:ctx});
+  await app.link(specifier=>specifier==='./review.js'?review:data);await app.evaluate();
   const click=(key,value)=>{const button=buttons.find(b=>b.dataset[key]===value);assert.ok(button,`${key}: ${value}`);button.onclick()};
   for(const language of ['zh','en']){
     ctx.check.state.language=language;

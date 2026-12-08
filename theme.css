@@ -1,4 +1,31 @@
 :root{--theme-accent:#78903d;--theme-soft:#eef2e6}
+.review-entry{margin-bottom:16px}
+.review-page{overflow-wrap:anywhere;color:var(--ink)}
+.review-page h1{margin:10px 0 18px;font:600 30px serif}
+.review-head,.review-row,.review-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-head h1,.review-head h2{min-width:0}
+.review-page h3{font-size:14px;margin:16px 0 8px}
+.review-page p,.review-page small,.review-page li{font-size:13px;line-height:1.55}
+.review-page p,.review-page small{color:var(--muted)}
+.review-page h2 small{font:600 13px sans-serif}
+.review-page ul{list-style:none;padding:0;margin:10px 0}
+.review-page li+li{border-top:1px solid var(--border,var(--theme-soft))}
+.review-page li{padding:8px 0}
+.review-row>div{min-width:0}.review-row small{display:block}
+.review-page :is(button:not(.info-back),select,input,textarea){font:inherit;color:var(--ink);border:1px solid var(--border,var(--theme-soft));border-radius:10px;background:var(--surface,var(--paper));padding:8px}
+.review-page button:not(.info-back){min-height:36px;font-size:13px;cursor:pointer}
+.review-page .review-row [data-review-action="detail"]{padding:0;border:0;background:transparent;text-align:left;font-weight:700;overflow-wrap:anywhere}
+.review-page button.review-add{width:100%;padding:14px;background:var(--theme-soft);font-weight:700;text-align:center}
+.review-page [data-review-action="delete"]{color:var(--danger,#a35145)}
+.review-actions{justify-content:flex-start;flex-wrap:wrap}
+.review-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:12px;text-align:center}
+.review-calendar small{font-size:10px}.review-calendar button span,.review-calendar button b{display:block}
+.review-page .review-calendar button{min-width:0;padding:5px 0;font-size:11px}
+.review-calendar button[aria-pressed=true]{outline:2px solid var(--theme-accent);outline-offset:-2px}
+.review-form,.review-form label{display:grid;gap:8px}.review-form{gap:16px}
+.review-form label,.review-form output{font-size:13px;line-height:1.6}
+.review-form :is(input,textarea,select){width:100%;min-width:0}
+.review-note{white-space:pre-wrap}.review-page a{color:var(--ink)}
 .start-mode-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:24px;padding:4px;border:1px solid var(--border,var(--theme-soft));border-radius:16px;background:var(--surface-raised,var(--paper))}
 .start-mode-selector button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:14px;line-height:1.4;text-align:center;overflow-wrap:anywhere;cursor:pointer}
 .start-mode-selector button[aria-pressed="true"]{background:var(--theme-soft);border-color:var(--theme-accent);color:var(--ink);font-weight:700}

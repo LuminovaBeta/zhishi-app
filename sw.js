@@ -1,5 +1,5 @@
-const CACHE = 'zhishi-v48';
-const ASSETS = ['./', './index.html', './styles.css', './heatmap.css', './theme.css', './app.js', './changelog-data.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'zhishi-v49';
+const ASSETS = ['./', './index.html', './styles.css', './heatmap.css', './theme.css', './app.js', './review.js', './changelog-data.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
