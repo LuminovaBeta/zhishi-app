@@ -24,14 +24,18 @@ const path = require('node:path');
   function html(){return review.view(page)}
   let output=view();
   assert.equal((output.match(/data-review-action="finish"/g)||[]).length,1);
+  assert.match(output,/data-review-action="finish"[^>]*aria-pressed="false"[^>]*aria-label="Complete review: Review article"[^>]*>[^]*?<\/button><div><button [^>]*data-review-action="detail"/);
   assert.match(output,/2 days overdue/);assert.match(output,/0\/1/);
   await click('finish',plan.id);
   const persisted=()=>JSON.parse(saved).plans[0];
   assert.deepEqual(persisted().history,[day]);
   assert.deepEqual(schedule(persisted()).slice(1).map(t=>t.due),['2026-12-13','2026-12-17','2026-12-24','2027-01-09']);
   assert.match(html(),/1\/1/);assert.doesNotMatch(html(),/data-review-action="finish"/);
+  assert.match(html(),/class="review-row is-done"><button [^>]*data-review-action="undo"[^>]*aria-pressed="true"[^>]*>\s*<svg[^>]*><circle[^>]*><path /);
+  assert.equal((html().match(/class="review-check"/g)||[]).length,1);
   await click('finish',plan.id);assert.equal(persisted().history.length,1);
   await click('undo',plan.id);assert.deepEqual(persisted().history,[]);
+  assert.doesNotMatch(html(),/review-row is-done|data-review-action="undo"/);
   fail=true;await click('finish',plan.id);assert.deepEqual(persisted().history,[]);assert.equal(notices.length,1);
   fail=false;await click('finish',plan.id);
   weeks.value='4';weeks.onchange();output=html();

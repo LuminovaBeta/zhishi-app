@@ -74,8 +74,10 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       const {plan,due,done} = task;
       const late = Math.round((dateNumber(day)-dateNumber(due))/DAY);
       const tag = done ? tx('已完成','Done') : late > 0 ? tx(`逾期 ${late} 天`,`${late} days overdue`) : '';
-      const action = done ? 'undo' : 'finish';
-      return `<li class="review-row"><div>${button(plan.name,'detail',plan.id)}<small>${esc(plan.type)} · ${round(task)}${tag?' · '+tag:''}</small></div>${interactive?button(done?tx('撤销','Undo'):tx('完成','Done'),action,plan.id):''}</li>`;
+      const toggle = interactive ? `<button type="button" class="review-check" data-review-action="${done?'undo':'finish'}" data-value="${esc(plan.id)}" aria-pressed="${Boolean(done)}" aria-label="${esc(tx('完成复习：','Complete review: ')+plan.name)}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10" stroke-width="1.7"/>${done?'<path d="m7 12 3.4 3.5 6.7-7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg>
+      </button>` : '';
+      return `<li class="review-row${done?' is-done':''}">${toggle}<div>${button(plan.name,'detail',plan.id)}<small><span>${esc(plan.type)}</span><span>· ${round(task)}${tag?' · '+tag:''}</span></small></div></li>`;
     }).join('');
   }
   function overview(day) {
