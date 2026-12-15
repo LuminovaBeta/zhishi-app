@@ -3,6 +3,96 @@
 // The UI sorts versions and derives section counts automatically.
 export const releaseNotes=[
   {
+    "version": "1.2.1",
+    "date": "2026-12-15",
+    "summary": [
+      "复习任务可一键勾选，子页面统一使用顶部导航，返回列表时可从原位置继续浏览。",
+      "Check off reviews, use a consistent top bar across subpages, and return to your previous scroll position."
+    ],
+    "sections": [
+      {
+        "title": [
+          "新增",
+          "Added"
+        ],
+        "items": [
+          [
+            "「今日复习」支持点击标题前的圆圈标记完成。完成后，圆圈填充主题色并显示对勾，标题加上删除线；当天再次点击即可撤销。",
+            "Tap the circle next to a title in Today’s reviews to mark it complete. The circle fills with the theme color, a checkmark appears, and the title is crossed out. Tap again on the same day to undo."
+          ],
+          [
+            "支持记住页面的滚动位置。从详情页返回列表，或在当前页面勾选复习任务、切换周统计图模式时，可从原位置继续浏览。",
+            "Pick up where you left off when returning to a list from a details page. The app also keeps your scroll position when you check off a review or switch weekly chart modes."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "优化",
+          "Improved"
+        ],
+        "items": [
+          [
+            "一级页面保留「知时」品牌标识和头像。复习规划、最近删除、关于知时、版本详情等子页面统一使用左侧返回图标、居中标题和右侧操作区。",
+            "Main tabs keep the ZHI SHI name and avatar. Pages such as Review planner, Recently deleted, About ZHI SHI, and Release details now share a back arrow on the left, a centered title, and page actions on the right."
+          ],
+          [
+            "顶部和底部导航栏保持固定，仅中间内容区域滚动。导航栏、弹窗和底部提示适配 Android 安全区域及深色主题。",
+            "The top and bottom bars stay in place while the content between them scrolls. Navigation bars, dialogs, and bottom notices now account for Android safe areas and support dark mode."
+          ],
+          [
+            "「分类管理」和「已归档分类」由弹窗改为独立页面。点击分类管理右上角的「＋」即可新增分类。",
+            "Category management and Archived categories now open as separate pages instead of dialogs. Tap the plus sign in the upper-right corner of Category management to add a category."
+          ],
+          [
+            "将复习规划的「管理」和复习详情的「编辑」移至右上角。复习列表中的长标题以省略号显示，点击可查看完整标题。",
+            "Find Manage in the upper-right corner of Review planner and Edit in the same spot on Review details. Long titles in review lists are shortened with an ellipsis. Tap a title to read it in full."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "修复",
+          "Fixed"
+        ],
+        "items": [
+          [
+            "修复英文模式下「Review planner」标题和「Manage」按钮在窄屏上容易换行的问题。",
+            "Keep the Review planner heading and Manage button on one line on narrow screens in English."
+          ],
+          [
+            "修复复习内容名称过长时，内容管理页面的搜索框和筛选栏超出屏幕的问题。",
+            "Prevent long review titles from pushing the search box and filters beyond the screen on the Manage materials page."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "移除",
+          "Removed"
+        ],
+        "items": [
+          [
+            "移除子页面顶部的品牌栏，以及正文中重复的页面标题和文字返回按钮。",
+            "Remove the brand header from subpages, along with duplicate page titles and text-based back buttons in the content area."
+          ]
+        ]
+      },
+      {
+        "title": [
+          "说明",
+          "Notes"
+        ],
+        "items": [
+          [
+            "本次更新不改变复习排期规则、本地数据存储方式及备份格式。",
+            "Review scheduling rules, local data storage, and the backup format are unchanged."
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-08",
     "summary": [

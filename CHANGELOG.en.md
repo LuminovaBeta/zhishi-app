@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.2.1 - 2026-12-15
+
+### Added
+
+- Tap the circle next to a title in Today’s reviews to mark it complete. The circle fills with the theme color, a checkmark appears, and the title is crossed out. Tap again on the same day to undo.
+- Pick up where you left off when returning to a list from a details page. The app also keeps your scroll position when you check off a review or switch weekly chart modes.
+
+### Improved
+
+- Main tabs keep the ZHI SHI name and avatar. Pages such as Review planner, Recently deleted, About ZHI SHI, and Release details now share a back arrow on the left, a centered title, and page actions on the right.
+- The top and bottom bars stay in place while the content between them scrolls. Navigation bars, dialogs, and bottom notices now account for Android safe areas and support dark mode.
+- Category management and Archived categories now open as separate pages instead of dialogs. Tap the plus sign in the upper-right corner of Category management to add a category.
+- Find Manage in the upper-right corner of Review planner and Edit in the same spot on Review details. Long titles in review lists are shortened with an ellipsis. Tap a title to read it in full.
+
+### Fixed
+
+- Keep the Review planner heading and Manage button on one line on narrow screens in English.
+- Prevent long review titles from pushing the search box and filters beyond the screen on the Manage materials page.
+
+### Removed
+
+- Remove the brand header from subpages, along with duplicate page titles and text-based back buttons in the content area.
+
+### Notes
+
+- Review scheduling rules, local data storage, and the backup format are unchanged.
+
 ## v1.2.0 - 2026-12-08
 
 ### Added
