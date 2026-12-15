@@ -52,7 +52,7 @@ let selectedReleaseVersion = null;
 let timerTick;
 const review = createReview({
   tx, escapeHtml, today:localDay, refresh:render, confirmAction, appAlert,
-  go(destination){page=destination;render();scrollTo(0,0)}
+  go:navigate
 });
 function updateReviewDay(){
   if(page==='review' && review.dateChanged())render();
@@ -223,13 +223,48 @@ async function exportData(button){
   }
 }
 
+const scrollPositions = new Map();
+function navigate(destination,{back=false}={}) {
+  if(destination==='add' && page!=='add') startMode='focus';
+  if(!back) scrollPositions.set(page,document.querySelector('main')?.scrollTop || 0);
+  page=destination;
+  render(back ? scrollPositions.get(page) || 0 : 0);
+}
+
+function pageNavigation() {
+  if(page.startsWith('review')) return review.navigation(page);
+  return {
+    categories:{title:tx('分类管理','Category management'),back:'profile',action:{label:tx('新增分类','Add category'),icon:'plus'}},
+    'archived-categories':{title:tx('已归档分类','Archived categories'),back:'categories'},
+    'recently-deleted':{title:tx('最近删除','Recently deleted'),back:'profile'},
+    about:{title:tx('关于知时','About ZHI SHI'),back:'profile'},
+    changelog:{title:tx('更新记录','Release notes'),back:'about'},
+    'changelog-detail':{title:tx('版本详情','Release details'),back:'changelog'},
+    licenses:{title:tx('开源许可','Open-source licenses'),back:'about'}
+  }[page];
+}
+
+function topBar(nav) {
+  if(!nav) return `<header class="topbar"><div class="wordmark"><span>${tx('知时','ZHI SHI')}</span><small>LEARNING LOG</small></div><button class="avatar" data-edit-profile aria-label="${tx('编辑本地资料','Edit local profile')}">${avatarMarkup()}</button></header>`;
+  const {title,back,action}=nav;
+  const icon=path=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  const right=action?.page
+    ? `<button type="button" class="nav-action" data-page="${action.page}">${action.label}</button>`
+    : action?.icon==='plus' ? `<button type="button" class="nav-action category-add" aria-label="${action.label}">${icon('M5 12h14M12 5v14')}</button>` : '';
+  return `<header class="topbar subpage-bar${action?.page?' has-text-action':''}">
+    <button type="button" class="nav-back" data-back="${back}" aria-label="${tx('返回','Back')}">${icon('M15 5l-7 7 7 7')}</button>
+    <h1>${title}</h1>${right}
+  </header>`;
+}
+
 function shell(content) {
+  const nav=pageNavigation();
   return `<div class="phone-shell">
-    <header class="topbar"><div class="wordmark"><span>${tx('知时','ZHI SHI')}</span><small>LEARNING LOG</small></div><button class="avatar" data-edit-profile aria-label="${tx('编辑本地资料','Edit local profile')}">${avatarMarkup()}</button></header>
+    ${topBar(nav)}
     <main>${content}</main>
     <nav class="bottom-nav">
       ${[['today','⌂',tx('今日','Today')],['history','◫',tx('记录','Records')],['add','＋',tx('开始','Start')],['insights','⌁',tx('趋势','Trends')],['profile','○',tx('更多','More')]].map(([id,icon,label]) =>
-        `<button class="${page===id||(id==='profile'&&(page.startsWith('review')||['about','changelog','changelog-detail','licenses','recently-deleted'].includes(page)))?'active':''} ${id==='add'?'add-button':''}" data-page="${id}"><i>${icon}</i><span>${label}</span></button>`).join('')}
+        `<button class="${page===id||(id==='profile'&&nav)?'active':''} ${id==='add'?'add-button':''}" data-page="${id}"><i>${icon}</i><span>${label}</span></button>`).join('')}
     </nav>
   </div>`;
 }
@@ -333,19 +368,16 @@ function heatmapView(){
 function heatLevel(m){return m===0?0:m<60?1:m<180?2:m<300?3:4}
 function profileView(){return `<section class="profile-hero"><div class="big-avatar">${avatarMarkup()}</div><h1>${escapeHtml(profileName())}</h1><p>${tx('在自己的节奏里，持续生长。','Keep growing at your own pace.')}</p></section>
   <section class="settings review-entry"><button type="button" data-page="review"><span><b>${tx('复习','Review')}</b><small>${tx('学习内容与间隔复习计划','Materials and spaced review plans')}</small></span><i>›</i></button></section>
-  <section class="settings"><button id="language"><span><b>${tx('切换为英文版','Switch to Chinese')}</b><small>${tx('一键将全部界面修改为英文','Change the entire interface to Chinese')}</small></span><i>文</i></button><button id="manage-categories"><span><b>${tx('分类管理','Category management')}</b><small>${tx(`新增、编辑或删除分类 · 当前 ${state.categories.length} 个`,`Add, edit, or delete · ${state.categories.length} total`)}</small></span><i>›</i></button><label><span><b>${tx('主题配色','Theme color')}</b><small>${tx('选择你喜欢的界面颜色','Choose your interface color')}</small></span><select id="theme"><option value="green" ${state.theme==='green'||!state.theme?'selected':''}>${tx('默认绿','Default Green')}</option><option value="bili-pink" ${state.theme==='bili-pink'?'selected':''}>${tx('哔站粉','Bilibili Pink')}</option><option value="youtube-red" ${state.theme==='youtube-red'?'selected':''}>${tx('油管红','YouTube Red')}</option><option value="bili-blue" ${state.theme==='bili-blue'?'selected':''}>${tx('哔站蓝','Bilibili Blue')}</option><option value="warm-orange" ${state.theme==='warm-orange'?'selected':''}>${tx('暖橙','Warm Orange')}</option><option value="classic-dark" ${state.theme==='classic-dark'?'selected':''}>${tx('经典深色','Classic Dark')}</option><option value="apple-white" ${state.theme==='apple-white'?'selected':''}>${tx('苹果白','Apple White')}</option></select></label><label><span><b>${tx('每日目标','Daily goal')}</b><small>${tx('当前','Current')} ${minsText(state.goal)}</small></span><select id="goal">${[120,180,240,300,360].map(n=>`<option value="${n}" ${state.goal===n?'selected':''}>${isEn()?n/60+' hours':n/60+' 小时'}</option>`).join('')}</select></label><button id="export"><span><b>${tx('导出数据','Export data')}</b><small>${tx('保存为 JSON 文件','Save as a JSON file')}</small></span><i>↓</i></button><button id="import"><span><b>${tx('导入备份','Import backup')}</b><small>${tx('检查格式后恢复 JSON 数据','Validate and restore JSON data')}</small></span><i>↑</i></button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="install"><span><b>${tx('安装到手机','Install on phone')}</b><small>${tx('添加到主屏幕，像 App 一样使用','Add to your home screen')}</small></span><i>＋</i></button>${recentlyDeletedEntry()}<button type="button" data-page="about"><span><b>${tx('关于知时','About ZHI SHI')}</b><small>${tx('版本信息、更新记录与开源许可','Version, release notes, and licenses')}</small></span><i>›</i></button></section><p class="version">${tx('知时','ZHI SHI')} ${appInfo.version} · ${tx('数据仅保存在本机','Data is stored only on this device')}</p>`}
-function infoPageHeading(title,backPage,backLabel){
-  return `<button class="info-back" type="button" data-page="${backPage}">← ${backLabel}</button><section class="page-title compact info-title"><p class="eyebrow">ZHI SHI</p><h1>${title}</h1></section>`;
-}
+  <section class="settings"><button id="language"><span><b>${tx('切换为英文版','Switch to Chinese')}</b><small>${tx('一键将全部界面修改为英文','Change the entire interface to Chinese')}</small></span><i>文</i></button><button data-page="categories"><span><b>${tx('分类管理','Category management')}</b><small>${tx(`新增、编辑或删除分类 · 当前 ${state.categories.length} 个`,`Add, edit, or delete · ${state.categories.length} total`)}</small></span><i>›</i></button><label><span><b>${tx('主题配色','Theme color')}</b><small>${tx('选择你喜欢的界面颜色','Choose your interface color')}</small></span><select id="theme"><option value="green" ${state.theme==='green'||!state.theme?'selected':''}>${tx('默认绿','Default Green')}</option><option value="bili-pink" ${state.theme==='bili-pink'?'selected':''}>${tx('哔站粉','Bilibili Pink')}</option><option value="youtube-red" ${state.theme==='youtube-red'?'selected':''}>${tx('油管红','YouTube Red')}</option><option value="bili-blue" ${state.theme==='bili-blue'?'selected':''}>${tx('哔站蓝','Bilibili Blue')}</option><option value="warm-orange" ${state.theme==='warm-orange'?'selected':''}>${tx('暖橙','Warm Orange')}</option><option value="classic-dark" ${state.theme==='classic-dark'?'selected':''}>${tx('经典深色','Classic Dark')}</option><option value="apple-white" ${state.theme==='apple-white'?'selected':''}>${tx('苹果白','Apple White')}</option></select></label><label><span><b>${tx('每日目标','Daily goal')}</b><small>${tx('当前','Current')} ${minsText(state.goal)}</small></span><select id="goal">${[120,180,240,300,360].map(n=>`<option value="${n}" ${state.goal===n?'selected':''}>${isEn()?n/60+' hours':n/60+' 小时'}</option>`).join('')}</select></label><button id="export"><span><b>${tx('导出数据','Export data')}</b><small>${tx('保存为 JSON 文件','Save as a JSON file')}</small></span><i>↓</i></button><button id="import"><span><b>${tx('导入备份','Import backup')}</b><small>${tx('检查格式后恢复 JSON 数据','Validate and restore JSON data')}</small></span><i>↑</i></button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="install"><span><b>${tx('安装到手机','Install on phone')}</b><small>${tx('添加到主屏幕，像 App 一样使用','Add to your home screen')}</small></span><i>＋</i></button>${recentlyDeletedEntry()}<button type="button" data-page="about"><span><b>${tx('关于知时','About ZHI SHI')}</b><small>${tx('版本信息、更新记录与开源许可','Version, release notes, and licenses')}</small></span><i>›</i></button></section><p class="version">${tx('知时','ZHI SHI')} ${appInfo.version} · ${tx('数据仅保存在本机','Data is stored only on this device')}</p>`}
 function recentlyDeletedView(){
   const entries=liveDeletedSessions(state.deletedSessions).sort((a,b)=>b.deletedAt-a.deletedAt);
-  return `${infoPageHeading(tx('最近删除','Recently deleted'),'profile',tx('返回更多','Back to More'))}<p class="trash-notice">${tx('删除后保留 7 天，到期后自动清理。仅保存在本机，不包含在导出备份中。','Records are kept for 7 days, then cleared on your next visit. Stored only on this device and excluded from exported backups.')}</p><div class="trash-list">${entries.length?entries.map(entry=>{const record=entry.record,days=Math.max(1,Math.ceil((entry.expiresAt-Date.now())/86400000));return `<article class="chart-card trash-card"><h2>${escapeHtml(record.title)}</h2><p>${escapeHtml(record.date)} · ${escapeHtml(record.start)} · ${minsText(record.minutes)}</p><p>${escapeHtml(subjectName(record.subject))} · ${tx(`剩余 ${days} 天`,`${days} day(s) remaining`)}</p><div class="trash-actions"><button type="button" data-restore-deleted="${escapeHtml(entry.id)}">${tx('恢复','Restore')}</button><button type="button" class="trash-permanent" data-permanent-delete="${escapeHtml(entry.id)}">${tx('永久删除','Delete permanently')}</button></div></article>`}).join(''):empty(tx('没有最近删除的记录','No recently deleted records'),tx('删除的记录将在这里保留 7 天。','Deleted records will remain here for 7 days.'))}</div>`;
+  return `<p class="trash-notice">${tx('删除后保留 7 天，到期后自动清理。仅保存在本机，不包含在导出备份中。','Records are kept for 7 days, then cleared on your next visit. Stored only on this device and excluded from exported backups.')}</p><div class="trash-list">${entries.length?entries.map(entry=>{const record=entry.record,days=Math.max(1,Math.ceil((entry.expiresAt-Date.now())/86400000));return `<article class="chart-card trash-card"><h2>${escapeHtml(record.title)}</h2><p>${escapeHtml(record.date)} · ${escapeHtml(record.start)} · ${minsText(record.minutes)}</p><p>${escapeHtml(subjectName(record.subject))} · ${tx(`剩余 ${days} 天`,`${days} day(s) remaining`)}</p><div class="trash-actions"><button type="button" data-restore-deleted="${escapeHtml(entry.id)}">${tx('恢复','Restore')}</button><button type="button" class="trash-permanent" data-permanent-delete="${escapeHtml(entry.id)}">${tx('永久删除','Delete permanently')}</button></div></article>`}).join(''):empty(tx('没有最近删除的记录','No recently deleted records'),tx('删除的记录将在这里保留 7 天。','Deleted records will remain here for 7 days.'))}</div>`;
 }
 function recentlyDeletedEntry(){
   return `<button type="button" data-page="recently-deleted"><span><b>${tx('最近删除','Recently deleted')}</b><small>${tx('7 天内可恢复 · 不包含在导出备份中','Restore within 7 days · Not included in backups')}</small></span><i>›</i></button>`;
 }
 function aboutView(){
-  return `${infoPageHeading(tx('关于知时','About ZHI SHI'),'profile',tx('返回更多','Back to More'))}<section class="about-hero"><img class="about-icon" src="icon-192.png" width="76" height="76" alt="${tx('知时 App 图标','ZHI SHI app icon')}"><h2>${tx('知时','ZHI SHI')}</h2><p class="about-version">${tx('当前版本','Current version')} ${appInfo.version}</p><p>${tx('轻量、离线优先的学习记录工具，让每一次专注留下痕迹。','A lightweight, offline-first learning log that makes every focus session count.')}</p></section><section class="settings about-links"><button type="button" data-page="changelog"><span><b>${tx('更新记录','Release notes')}</b><small>${tx('查看各版本的主要更新','See what changed in each release')}</small></span><i>›</i></button><button type="button" data-page="licenses"><span><b>${tx('开源许可','Open-source licenses')}</b><small>${tx('查看项目许可说明与组件许可','Project license information and component licenses')}</small></span><i>›</i></button></section>`;
+  return `<section class="about-hero"><img class="about-icon" src="icon-192.png" width="76" height="76" alt="${tx('知时 App 图标','ZHI SHI app icon')}"><h2>${tx('知时','ZHI SHI')}</h2><p class="about-version">${tx('当前版本','Current version')} ${appInfo.version}</p><p>${tx('轻量、离线优先的学习记录工具，让每一次专注留下痕迹。','A lightweight, offline-first learning log that makes every focus session count.')}</p></section><section class="settings about-links"><button type="button" data-page="changelog"><span><b>${tx('更新记录','Release notes')}</b><small>${tx('查看各版本的主要更新','See what changed in each release')}</small></span><i>›</i></button><button type="button" data-page="licenses"><span><b>${tx('开源许可','Open-source licenses')}</b><small>${tx('查看项目许可说明与组件许可','Project license information and component licenses')}</small></span><i>›</i></button></section>`;
 }
 function sortedReleases(){
   return [...releaseNotes].sort((a,b)=>b.version.localeCompare(a.version,'en',{numeric:true}));
@@ -357,15 +389,15 @@ function releaseDate(release){
   return `<time datetime="${escapeHtml(release.date)}">${tx('发布日期','Released')} · ${escapeHtml(release.date)}</time>`;
 }
 function changelogView(){
-  return `${infoPageHeading(tx('更新记录','Release notes'),'about',tx('返回关于知时','Back to About'))}<div class="release-list">${sortedReleases().map(release=>`<button type="button" class="chart-card release-card release-preview" data-release-version="${escapeHtml(release.version)}"><span class="release-preview-heading"><strong>v${escapeHtml(release.version)}</strong>${releaseBadge(release)}</span>${releaseDate(release)}<span class="release-summary">${escapeHtml(tx(...release.summary))}</span><span class="release-counts">${release.sections.filter(section=>section.items.length).map(section=>`<span>${escapeHtml(tx(...section.title))} <b>${section.items.length}</b></span>`).join('')}</span><span class="release-more">${tx('查看详情','View details')} <span aria-hidden="true">→</span></span></button>`).join('')}</div>`;
+  return `<div class="release-list">${sortedReleases().map(release=>`<button type="button" class="chart-card release-card release-preview" data-release-version="${escapeHtml(release.version)}"><span class="release-preview-heading"><strong>v${escapeHtml(release.version)}</strong>${releaseBadge(release)}</span>${releaseDate(release)}<span class="release-summary">${escapeHtml(tx(...release.summary))}</span><span class="release-counts">${release.sections.filter(section=>section.items.length).map(section=>`<span>${escapeHtml(tx(...section.title))} <b>${section.items.length}</b></span>`).join('')}</span><span class="release-more">${tx('查看详情','View details')} <span aria-hidden="true">→</span></span></button>`).join('')}</div>`;
 }
 function changelogDetailView(){
   const release=releaseNotes.find(item=>item.version===selectedReleaseVersion);
   if(!release)return changelogView();
-  return `${infoPageHeading(tx('版本详情','Release details'),'changelog',tx('返回更新记录','Back to release notes'))}<article class="chart-card release-card release-detail"><header><h2>v${escapeHtml(release.version)}</h2>${releaseBadge(release)}</header>${releaseDate(release)}<p class="release-summary">${escapeHtml(tx(...release.summary))}</p>${release.sections.filter(section=>section.items.length).map(section=>`<section class="release-section"><h3>${escapeHtml(tx(...section.title))} <span class="release-section-count">${section.items.length}</span></h3><ul>${section.items.map(([zh,en])=>`<li>${escapeHtml(tx(zh,en))}</li>`).join('')}</ul></section>`).join('')}</article>`;
+  return `<article class="chart-card release-card release-detail"><header><h2>v${escapeHtml(release.version)}</h2>${releaseBadge(release)}</header>${releaseDate(release)}<p class="release-summary">${escapeHtml(tx(...release.summary))}</p>${release.sections.filter(section=>section.items.length).map(section=>`<section class="release-section"><h3>${escapeHtml(tx(...section.title))} <span class="release-section-count">${section.items.length}</span></h3><ul>${section.items.map(([zh,en])=>`<li>${escapeHtml(tx(zh,en))}</li>`).join('')}</ul></section>`).join('')}</article>`;
 }
 function licensesView(){
-  return `${infoPageHeading(tx('开源许可','Open-source licenses'),'about',tx('返回关于知时','Back to About'))}<section class="chart-card project-license"><h2>${tx('项目许可','Project license')}</h2><p>${tx('项目元数据标注为 ISC，但仓库尚未提供完整许可文件。完整授权信息以正式许可文件为准。','The project metadata lists ISC, but a complete project license file has not been provided. The complete licensing terms should be confirmed in the official license file.')}</p></section><section class="license-list"><h2>${tx('所用开源组件','Open-source components')}</h2>${openSourceNotices.map(notice=>`<details class="chart-card license-card"><summary><span>${escapeHtml(notice.name)}<small>${escapeHtml(notice.version)}</small></span><b>MIT</b></summary><pre>${escapeHtml(notice.text)}</pre></details>`).join('')}</section>`;
+  return `<section class="chart-card project-license"><h2>${tx('项目许可','Project license')}</h2><p>${tx('项目元数据标注为 ISC，但仓库尚未提供完整许可文件。完整授权信息以正式许可文件为准。','The project metadata lists ISC, but a complete project license file has not been provided. The complete licensing terms should be confirmed in the official license file.')}</p></section><section class="license-list"><h2>${tx('所用开源组件','Open-source components')}</h2>${openSourceNotices.map(notice=>`<details class="chart-card license-card"><summary><span>${escapeHtml(notice.name)}<small>${escapeHtml(notice.version)}</small></span><b>MIT</b></summary><pre>${escapeHtml(notice.text)}</pre></details>`).join('')}</section>`;
 }
 function validateBackup(data){
   if(!data||typeof data!=='object'||Array.isArray(data))throw new Error(tx('备份内容必须是 JSON 对象。','The backup must be a JSON object.'));
@@ -429,32 +461,30 @@ function openProfileEditor(){
   overlay.querySelector('.profile-save').onclick=()=>{const name=overlay.querySelector('#profile-name').value.trim();localProfile={name,avatar:pendingAvatar};localStorage.setItem('zhishi-profile',JSON.stringify(localProfile));close();render()};
   document.body.appendChild(overlay);overlay.querySelector('#profile-name').focus();
 }
-function openCategoryManager(archived=false){
-  const overlay=document.createElement('div');overlay.className='confirm-overlay category-manager-overlay';
+function categoryManagerView(archived=false){
   const categories=state.categories.filter(category=>!!category.archived===archived);
   const archivedCount=state.categories.filter(category=>category.archived).length;
   const rows=categories.map(category=>`<div class="category-row ${archived?'archived-category-row':'active-category-row'}"><i style="--category-color:${category.color}"></i><b>${escapeHtml(subjectName(category.id))}</b>${archived?`<button type="button" data-category-restore="${category.id}">${tx('恢复','Restore')}</button>`:`<button type="button" data-category-edit="${category.id}">${tx('编辑','Edit')}</button><button type="button" data-category-archive="${category.id}">${tx('归档','Archive')}</button><button class="category-delete" type="button" data-category-delete="${category.id}" aria-label="${tx('删除分类','Delete category')}">×</button>`}</div>`).join('');
-  overlay.innerHTML=`<section class="confirm-box category-manager" role="dialog" aria-modal="true" aria-labelledby="category-manager-title"><p class="eyebrow">${tx('分类管理','CATEGORY MANAGEMENT')}</p><h2 id="category-manager-title">${archived?tx('已归档分类','Archived categories'):tx('分类管理','Category management')}</h2><p>${archived?tx('历史记录和统计保留原分类，恢复后可用于新的专注。','Past records and statistics keep their categories. Restore a category to use it for new sessions.'):tx('归档后不再用于新专注，历史记录和统计保留原分类。删除则将记录改为“未分类”。','Archive to hide a category from new sessions while keeping its history. Delete to make its records uncategorized.')}</p><div class="category-list">${rows||`<p>${archived?tx('暂无已归档分类','No archived categories'):tx('还没有可用分类','No available categories')}</p>`}</div>${archived?`<button class="category-back" type="button">← ${tx('返回分类管理','Back to category management')}</button>`:`<button class="category-add" type="button">＋ ${tx('新增分类','Add category')}</button><button class="category-archived" type="button">${tx('已归档分类','Archived categories')} · ${archivedCount} ›</button>`}<button class="category-close" type="button">${tx('关闭','Close')}</button></section>`;
-  const close=()=>overlay.remove();overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.querySelector('.category-close').onclick=close;
-  const refresh=()=>{close();render();openCategoryManager(archived)};
-  const add=overlay.querySelector('.category-add');if(add)add.onclick=()=>{close();openCategoryEditor()};
-  const archivePage=overlay.querySelector('.category-archived');if(archivePage)archivePage.onclick=()=>{close();openCategoryManager(true)};
-  const back=overlay.querySelector('.category-back');if(back)back.onclick=()=>{close();openCategoryManager()};
-  overlay.querySelectorAll('[data-category-archive]').forEach(button=>button.onclick=()=>{
+  return `<section class="category-manager"><p>${archived?tx('历史记录和统计保留原分类，恢复后可用于新的专注。','Past records and statistics keep their categories. Restore a category to use it for new sessions.'):tx('归档后不再用于新专注，历史记录和统计保留原分类。删除则将记录改为“未分类”。','Archive to hide a category from new sessions while keeping its history. Delete to make its records uncategorized.')}</p><div class="category-list">${rows||`<p>${archived?tx('暂无已归档分类','No archived categories'):tx('还没有可用分类','No available categories')}</p>`}</div>
+    ${archived?'':`<button class="category-archived" type="button" data-page="archived-categories">${tx('已归档分类','Archived categories')} · ${archivedCount} ›</button>`}
+  </section>`;
+}
+function bindCategoryManager(){
+  document.querySelector('.category-add')?.addEventListener('click',()=>openCategoryEditor());
+  document.querySelectorAll('[data-category-archive]').forEach(button=>button.onclick=()=>{
     const category=categoryById(button.dataset.categoryArchive);if(!category)return;
-    confirmCategoryArchive(category,true,()=>{setCategoryArchived(category.id,true);refresh()},overlay,button);
+    confirmCategoryArchive(category,true,()=>{setCategoryArchived(category.id,true);render()},$app,button);
   });
-  overlay.querySelectorAll('[data-category-restore]').forEach(button=>button.onclick=()=>{
+  document.querySelectorAll('[data-category-restore]').forEach(button=>button.onclick=()=>{
     const category=categoryById(button.dataset.categoryRestore);if(!category)return;
-    confirmCategoryArchive(category,false,()=>{setCategoryArchived(category.id,false);refresh()},overlay,button);
+    confirmCategoryArchive(category,false,()=>{setCategoryArchived(category.id,false);render()},$app,button);
   });
-  overlay.querySelectorAll('[data-category-edit]').forEach(button=>button.onclick=()=>{const category=categoryById(button.dataset.categoryEdit);close();if(category)openCategoryEditor(category)});
-  overlay.querySelectorAll('[data-category-delete]').forEach(button=>button.onclick=async()=>{
+  document.querySelectorAll('[data-category-edit]').forEach(button=>button.onclick=()=>{const category=categoryById(button.dataset.categoryEdit);if(category)openCategoryEditor(category)});
+  document.querySelectorAll('[data-category-delete]').forEach(button=>button.onclick=async()=>{
     const category=categoryById(button.dataset.categoryDelete);if(!category)return;
     if(!await confirmAction(tx(`确定删除分类“${category.name}”吗？历史记录将保留并改为“未分类”。`,`Delete “${subjectName(category.id)}”? Past records will be kept as uncategorized.`)))return;
-    state.categories=state.categories.filter(item=>item.id!==category.id);state.sessions.forEach(session=>{if(session.subject===category.id)session.subject=null});if(state.active?.subject===category.id)state.active.subject=null;save();close();render();openCategoryManager();
+    state.categories=state.categories.filter(item=>item.id!==category.id);state.sessions.forEach(session=>{if(session.subject===category.id)session.subject=null});if(state.active?.subject===category.id)state.active.subject=null;save();render();
   });
-  document.body.appendChild(overlay);overlay.querySelector(archived?'.category-back':'.category-add').focus();
 }
 function confirmCategoryArchive(category,archived,onConfirm,parent,trigger){
   if(document.querySelector('.category-confirm-overlay'))return;
@@ -477,26 +507,34 @@ function openCategoryEditor(category=null){
   const selectedColor=(category?.color||'#4F7CFF').toUpperCase();
   const presets=categoryPresetColors.map(([zh,en,color])=>`<button class="color-preset ${selectedColor===color?'selected':''}" type="button" data-color="${color}" title="${tx(zh,en)} ${color}" aria-label="${tx(zh,en)} ${color}" style="--preset-color:${color}"></button>`).join('');
   overlay.innerHTML=`<section class="confirm-box category-editor" role="dialog" aria-modal="true" aria-labelledby="category-editor-title"><p class="eyebrow">${category?tx('编辑分类','EDIT CATEGORY'):tx('新增分类','NEW CATEGORY')}</p><h2 id="category-editor-title">${category?tx('修改分类','Update category'):tx('创建分类','Create category')}</h2><form><label><span>${tx('名称','Name')}</span><input name="name" maxlength="24" required value="${escapeHtml(category?.name||'')}" placeholder="${tx('例如：物理','For example: Physics')}"></label><label><span>${tx('英文名称（可选）','English name (optional)')}</span><input name="en" maxlength="48" value="${escapeHtml(category?.en||'')}" placeholder="${tx('例如：Physics；留空使用原名称','For example: Physics; blank uses the original name')}"></label><fieldset><legend>${tx('预设颜色','Preset colors')}</legend><div class="color-presets">${presets}</div></fieldset><label><span>${tx('自定义颜色','Custom color')}</span><input name="color" type="color" value="${selectedColor}"></label><p class="form-error" aria-live="polite"></p><div class="category-form-buttons"><button class="category-cancel" type="button">${tx('取消','Cancel')}</button><button class="category-save" type="submit">${tx('保存','Save')}</button></div></form></section>`;
-  const close=()=>overlay.remove();overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.querySelector('.category-cancel').onclick=()=>{close();openCategoryManager()};
+  const trigger=document.activeElement;
+  const close=()=>{overlay.remove();$app.inert=false;trigger?.focus({preventScroll:true})};
+  overlay.addEventListener('click',event=>{if(event.target===overlay)close()});
+  overlay.querySelector('.category-cancel').onclick=close;
   const colorInput=overlay.querySelector('[name="color"]'),syncPreset=()=>{overlay.querySelectorAll('.color-preset').forEach(button=>button.classList.toggle('selected',button.dataset.color.toLowerCase()===colorInput.value.toLowerCase()))};
   overlay.querySelectorAll('.color-preset').forEach(button=>button.onclick=()=>{colorInput.value=button.dataset.color;syncPreset()});colorInput.oninput=syncPreset;
-  overlay.querySelector('form').onsubmit=event=>{event.preventDefault();const form=new FormData(event.currentTarget),name=String(form.get('name')||'').trim(),en=String(form.get('en')||'').trim(),color=String(form.get('color')||''),error=overlay.querySelector('.form-error');if(!name){error.textContent=tx('请输入分类名称。','Enter a category name.');return}if(en.length>48){error.textContent=tx('英文名称最多 48 个字符。','English names must be at most 48 characters.');return}if(state.categories.some(item=>item.id!==category?.id&&item.name.toLowerCase()===name.toLowerCase())){error.textContent=tx('分类名称不能重复。','Category names must be unique.');return}if(category){category.name=name;category.en=en;category.color=color}else{state.categories.push({id:`category-${Date.now().toString(36)}`,name,en,color})}save();close();render();openCategoryManager()};
-  document.body.appendChild(overlay);overlay.querySelector('[name="name"]').focus();
+  overlay.querySelector('form').onsubmit=event=>{event.preventDefault();const form=new FormData(event.currentTarget),name=String(form.get('name')||'').trim(),en=String(form.get('en')||'').trim(),color=String(form.get('color')||''),error=overlay.querySelector('.form-error');if(!name){error.textContent=tx('请输入分类名称。','Enter a category name.');return}if(en.length>48){error.textContent=tx('英文名称最多 48 个字符。','English names must be at most 48 characters.');return}if(state.categories.some(item=>item.id!==category?.id&&item.name.toLowerCase()===name.toLowerCase())){error.textContent=tx('分类名称不能重复。','Category names must be unique.');return}if(category){category.name=name;category.en=en;category.color=color}else{state.categories.push({id:`category-${Date.now().toString(36)}`,name,en,color})}save();close();render()};
+  $app.inert=true;document.body.appendChild(overlay);overlay.querySelector('[name="name"]').focus();
 }
 function empty(a,b){return `<div class="empty"><i>○</i><b>${a}</b><p>${b}</p></div>`}
 function streak(){const days=new Set(state.sessions.map(s=>s.date));let n=0,d=new Date();while(days.has(localDay(d))){n++;d.setDate(d.getDate()-1)}return n}
 
-function render(){
+function render(scrollTop=document.querySelector('main')?.scrollTop || 0){
   unbindSessionInteractions();
   clearInterval(timerTick);
   const retained=liveDeletedSessions(state.deletedSessions);
   if(retained.length!==state.deletedSessions.length)commitRecordState({deletedSessions:retained});
-  const views={today:todayView,add:addView,history:historyView,insights:insightsView,profile:profileView,about:aboutView,changelog:changelogView,'changelog-detail':changelogDetailView,licenses:licensesView,'recently-deleted':recentlyDeletedView};
+  const views={today:todayView,add:addView,history:historyView,insights:insightsView,profile:profileView,
+    categories:categoryManagerView,'archived-categories':()=>categoryManagerView(true),
+    about:aboutView,changelog:changelogView,'changelog-detail':changelogDetailView,licenses:licensesView,'recently-deleted':recentlyDeletedView};
   $app.innerHTML=shell(page.startsWith('review') ? review.view(page) : (views[page]||todayView)()); bind();
+  const main=document.querySelector('main');
+  if(main)main.scrollTop=scrollTop;
   if(page==='review')timerTick=setInterval(updateReviewDay,30000);
 }
 function bind(){
   if(page.startsWith('review'))review.bind(page);
+  if(page==='categories'||page==='archived-categories')bindCategoryManager();
   const chart=document.querySelector('.weekly-chart');
   if(chart){
     chart.onclick=event=>{
@@ -518,23 +556,23 @@ function bind(){
   });
   document.querySelectorAll('[data-restore-deleted]').forEach(el=>el.onclick=()=>restoreDeletedSession(el.dataset.restoreDeleted));
   document.querySelectorAll('[data-permanent-delete]').forEach(el=>el.onclick=()=>permanentlyDeleteSession(el.dataset.permanentDelete));
-  document.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>{if(el.dataset.page==='add'&&page!=='add')startMode='focus';page=el.dataset.page;render();scrollTo(0,0)});
+  document.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>navigate(el.dataset.page));
+  document.querySelectorAll('[data-back]').forEach(el=>el.onclick=()=>navigate(el.dataset.back,{back:true}));
   document.querySelectorAll('[data-start-mode]').forEach(el=>el.onclick=()=>{
     if(state.active||!['focus','timed-practice'].includes(el.dataset.startMode)||startMode===el.dataset.startMode)return;
     startMode=el.dataset.startMode;render();document.querySelector(`[data-start-mode="${startMode}"]`)?.focus({preventScroll:true});
   });
-  document.querySelectorAll('[data-release-version]').forEach(el=>el.onclick=()=>{selectedReleaseVersion=el.dataset.releaseVersion;page='changelog-detail';render();scrollTo(0,0)});
+  document.querySelectorAll('[data-release-version]').forEach(el=>el.onclick=()=>{selectedReleaseVersion=el.dataset.releaseVersion;navigate('changelog-detail')});
   document.querySelectorAll('[data-edit-profile]').forEach(el=>el.onclick=openProfileEditor);
-  document.querySelectorAll('[data-subject]').forEach(el=>el.onclick=()=>{const now=Date.now(),subject=el.dataset.subject||null;if(subject&&!availableCategories().some(category=>category.id===subject))return;state.active={subject,startedAt:now,status:'running',segmentStartedAt:now,accumulatedMs:0,pausedAt:null};save();page='today';render()});
+  document.querySelectorAll('[data-subject]').forEach(el=>el.onclick=()=>{const now=Date.now(),subject=el.dataset.subject||null;if(subject&&!availableCategories().some(category=>category.id===subject))return;state.active={subject,startedAt:now,status:'running',segmentStartedAt:now,accumulatedMs:0,pausedAt:null};save();navigate('today')});
   document.querySelector('#toggle-pause')?.addEventListener('click',togglePause);
   document.querySelector('#finish')?.addEventListener('click',finishSession);
-  document.querySelector('#discard')?.addEventListener('click',async()=>{if(await confirmAction(tx('确定放弃本次记录吗？','Discard this session?'))){state.active=null;save();page='today';render()}});
+  document.querySelector('#discard')?.addEventListener('click',async()=>{if(await confirmAction(tx('确定放弃本次记录吗？','Discard this session?'))){state.active=null;save();navigate('today')}});
   bindSessionDeletion();
   document.querySelector('#search')?.addEventListener('input',e=>{clearSessionActions();const q=e.target.value.toLowerCase();document.querySelector('#history-results').innerHTML=state.sessions.filter(s=>(s.title+s.note).toLowerCase().includes(q)).map(sessionCard).join('')||empty(tx('没有找到记录','No records found'),tx('换个关键词试试。','Try another keyword.'))});
   document.querySelector('#goal')?.addEventListener('change',e=>{state.goal=Number(e.target.value);save()});
   document.querySelector('#theme')?.addEventListener('change',e=>{state.theme=e.target.value;applyTheme();save()});
   document.querySelector('#language')?.addEventListener('click',()=>{state.language=isEn()?'zh':'en';save();document.documentElement.lang=isEn()?'en':'zh-CN';render()});
-  document.querySelector('#manage-categories')?.addEventListener('click',()=>openCategoryManager());
   document.querySelector('#export')?.addEventListener('click',event=>exportData(event.currentTarget));
   document.querySelector('#import')?.addEventListener('click',()=>document.querySelector('#import-file').click());
   document.querySelector('#import-file')?.addEventListener('change',async event=>{
@@ -689,8 +727,8 @@ function openRecordForm(draft,mode){
     const selectedSubject=String(form.get('subject')||'');
     const updated={...draft,subject:state.categories.some(category=>category.id===selectedSubject&&(!category.archived||category.id===draft.subject))?selectedSubject:null,title,note:String(form.get('note')||'').trim(),date:String(form.get('date')),start:String(form.get('start')),minutes,updatedAt:Date.now()};
     if(mode==='edit'){const index=state.sessions.findIndex(item=>item.id===draft.id);if(index<0)return;state.sessions[index]=updated}
-    else{state.sessions.unshift({...updated,id:Date.now(),createdAt:Date.now()});state.active=null;page='today'}
-    save();close();render();
+    else{state.sessions.unshift({...updated,id:Date.now(),createdAt:Date.now()});state.active=null}
+    save();close();if(mode==='edit')render();else navigate('today');
   };
   document.addEventListener('keydown',onKey);document.body.appendChild(overlay);overlay.querySelector('[name="title"]').focus();
 }
@@ -718,8 +756,7 @@ async function finishSession(){
     if(!await confirmShortSession(elapsed))return;
     state.active=null;
     save();
-    page='today';
-    render();
+    navigate('today');
     return;
   }
   const d=new Date(state.active.startedAt);

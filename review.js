@@ -64,7 +64,6 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
   const statusName = key => ({active:tx('进行中','Active'), complete:tx('已完成','Completed'), ended:tx('提前结束','Ended early')})[key];
   const selected = () => store.plans.find(plan => plan.id === selectedId);
   const button = (label, action, value='') => `<button type="button" data-review-action="${action}" data-value="${esc(value)}">${esc(label)}</button>`;
-  const back = (page, label) => `<button class="info-back" type="button" data-page="${page}">← ${label}</button>`;
   const round = task => tx(`第 ${task.index+1} / ${task.plan.offsets.length} 次`,`Review ${task.index+1} of ${task.plan.offsets.length}`);
   function updatePlan(plan, patch) {
     return save({...store, plans:store.plans.map(p => p.id === plan.id ? {...p,...patch} : p)});
@@ -93,9 +92,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
     const dated = date => tasks.filter(t => (t.done || t.due) === date);
     const card = (label,count,body,empty) => `<section class="chart-card"><h2>${label} <small>${count}</small></h2>${body?`<ul>${body}</ul>`:`<p>${empty}</p>`}</section>`;
     const calendarTasks = dated(calendarDay);
-    return `${back('profile',tx('返回更多','Back to More'))}
-      <header class="review-head"><h1>${tx('复习规划','Review planner')}</h1>${button(tx('管理','Manage'),'manage')}</header>
-      <button type="button" class="review-add" data-page="review-add">＋ ${tx('添加复习内容','Add review material')}</button>
+    return `<button type="button" class="review-add" data-page="review-add">＋ ${tx('添加复习内容','Add review material')}</button>
       ${card(tx('今日复习','Today'),`${completed.length}/${pending.length+completed.length}`,rows([...pending,...completed],day,true),tx('今日暂无复习任务','No reviews today.'))}
       ${card(tx('明日复习','Tomorrow'),upcoming.length,rows(upcoming,tomorrow),tx('明日暂无复习任务','No reviews tomorrow.'))}
       <section class="chart-card"><div class="review-head"><h2>${tx('复习日历','Review calendar')}</h2><select id="review-weeks" aria-label="${tx('显示周数','Weeks to display')}">${[1,2,3,4].map(n=>`<option value="${n}" ${n===store.weeks?'selected':''}>${tx(n+' 周',n+(n===1?' week':' weeks'))}</option>`).join('')}</select></div>
@@ -110,7 +107,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
   function management() {
     const types=[...new Set(store.plans.map(p=>p.type))];
     if (!types.includes(typeFilter)) typeFilter='';
-    return `${back('review',tx('返回复习','Back to Review'))}<h1>${tx('内容管理','Manage materials')}</h1><section class="chart-card review-form">
+    return `<section class="chart-card review-form">
       <label>${tx('搜索名称','Search by name')}<input id="review-search" type="search" value="${esc(search)}"></label>
       <label>${tx('内容类型','Material type')}<select id="review-type"><option value="">${tx('全部类型','All types')}</option>${types.map(t=>`<option ${t===typeFilter?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label>${tx('计划状态','Plan status')}<select id="review-status"><option value="">${tx('全部状态','All statuses')}</option>${['active','complete','ended'].map(s=>`<option value="${s}" ${s===statusFilter?'selected':''}>${statusName(s)}</option>`).join('')}</select></label>
@@ -121,18 +118,17 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
   }
   function details(plan) {
     const tasks=schedule(plan);
-    return `${back(detailBack,tx('返回','Back'))}<h1>${esc(plan.name)}</h1><section class="chart-card"><p>${esc(plan.type)} · ${statusName(status(plan))} · ${plan.history.length}/${plan.offsets.length}</p>
+    return `<section class="chart-card"><h2>${esc(plan.name)}</h2><p>${esc(plan.type)} · ${statusName(status(plan))} · ${plan.history.length}/${plan.offsets.length}</p>
       <p>${tx('首次学习','First studied')} · ${plan.start}</p>
       ${plan.url?`<a href="${esc(safeLink(plan.url)||'#')}" target="_blank" rel="noopener noreferrer">${tx('打开原文','Open original')}</a>`:''}
       ${plan.note?`<p class="review-note">${esc(plan.note)}</p>`:''}
       <h2>${tx('复习历史与计划','Review history and schedule')}</h2><ul>${tasks.map(t=>`<li>${round(t)} · ${t.due}${t.done?` · ${tx('实际完成','Completed')} ${t.done}`:''}</li>`).join('')}</ul>
-      <div class="review-actions">${button(tx('编辑','Edit'),'edit')}${status(plan)==='active'?button(tx('提前结束','End early'),'end'):''}${button(tx('删除','Delete'),'delete')}</div></section>`;
+      <div class="review-actions">${status(plan)==='active'?button(tx('提前结束','End early'),'end'):''}${button(tx('删除','Delete'),'delete')}</div></section>`;
   }
   function form(plan) {
     const field=(label,name,value,attrs='')=>`<label>${label}<input name="${name}" value="${esc(value||'')}" ${attrs}></label>`;
     const types=[...new Set(store.plans.map(p=>p.type))];
-    return `${back(plan?'review-detail':'review',tx('返回','Back'))}<h1>${plan?tx('编辑内容','Edit material'):tx('添加复习内容','Add review material')}</h1>
-      <form id="review-form" class="chart-card review-form">
+    return `<form id="review-form" class="chart-card review-form">
       ${field(tx('内容类型','Material type'),'type',plan?.type,'required maxlength="80" list="review-types" placeholder="The Conversation"')}<datalist id="review-types">${types.map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist>
       ${field(tx('内容名称','Title'),'name',plan?.name,'required maxlength="200"')}
       ${plan?'':`${field(tx('首次学习日期','First study date'),'start',today(),'type="date" required max="9999-12-31"')}
@@ -143,8 +139,20 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       <label>${tx('备注（可选）','Notes (optional)')}<textarea name="note" rows="3">${esc(plan?.note||'')}</textarea></label>
       <button class="review-add" type="submit">${plan?tx('保存修改','Save changes'):tx('确认生成计划','Create plan')}</button></form>`;
   }
+  function navigation(page) {
+    const overview = {title:tx('复习规划','Review planner'),back:'profile'};
+    if (!load()) return overview;
+    const manage = {title:tx('内容管理','Manage materials'),back:'review'};
+    switch(page){
+      case 'review-add': return {title:tx('添加复习内容','Add review material'),back:'review'};
+      case 'review-manage': return manage;
+      case 'review-detail': return selected() ? {title:tx('复习详情','Review details'),back:detailBack,action:{label:tx('编辑','Edit'),page:'review-edit'}} : manage;
+      case 'review-edit': return selected() ? {title:tx('编辑内容','Edit material'),back:'review-detail'} : manage;
+      default: return {...overview,action:{label:tx('管理','Manage'),page:'review-manage'}};
+    }
+  }
   function view(page) {
-    if (!load()) return back('profile',tx('返回更多','Back to More'))+tx('无法读取本机复习数据。','Could not read local review data.');
+    if (!load()) return tx('无法读取本机复习数据。','Could not read local review data.');
     lastToday=today();
     const plan=selected();
     let content;
@@ -183,7 +191,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       const values=Object.fromEntries(['name','type','url','note'].map(k=>[k,String(data.get(k)||'').trim()]));
       if(!values.name||!values.type){appAlert(tx('请填写内容名称和类型。','Enter a title and material type.'));return}
       if(values.url&&!safeLink(values.url)){appAlert(tx('请输入 HTTP 或 HTTPS 原文链接。','Enter an HTTP or HTTPS link.'));return}
-      if(editing){if(updatePlan(selected(),values))go('review-detail');return}
+      if(editing){if(updatePlan(selected(),values))go('review-detail',{back:true});return}
       const offsets=preview();
       if(!offsets)return;
       const plan={...values,id:crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),start:fields.start.value,offsets,history:[],ended:false};
@@ -210,11 +218,9 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       if(!control)return;
       const {reviewAction:action,value}=control.dataset;
       if(action==='date'){calendarDay=value;refresh();return}
-      if(action==='manage'){go('review-manage');return}
       if(action==='detail'){selectedId=value;detailBack=page;go('review-detail');return}
       const plan=store.plans.find(p=>p.id===(value||selectedId));
       if(!plan)return;
-      if(action==='edit'){go('review-edit');return}
       const day=today();
       if(action==='finish'){
         const next=schedule(plan)[plan.history.length];
@@ -224,9 +230,9 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       }else if(action==='end' && await confirmAction(tx('提前结束这个计划？已完成的复习历史将保留。','End this plan early? Completed reviews will be kept.'))){
         if(updatePlan(plan,{ended:true}))refresh();
       }else if(action==='delete' && await confirmAction(tx('删除这篇内容和全部复习历史？','Delete this material and its review history?'))){
-        if(save({...store,plans:store.plans.filter(p=>p.id!==plan.id)}))go('review-manage');
+        if(save({...store,plans:store.plans.filter(p=>p.id!==plan.id)}))go('review-manage',{back:detailBack==='review-manage'});
       }
     };
   }
-  return {view,bind,dateChanged:()=>lastToday!==today()};
+  return {view,bind,navigation,dateChanged:()=>lastToday!==today()};
 }
