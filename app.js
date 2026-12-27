@@ -51,11 +51,11 @@ let startMode = 'focus';
 let selectedReleaseVersion = null;
 let timerTick;
 const review = createReview({
-  tx, escapeHtml, today:localDay, refresh:render, confirmAction, appAlert,
+  tx, escapeHtml, refresh:render, confirmAction, appAlert, showToast,
   go:navigate
 });
 function updateReviewDay(){
-  if(page==='review' && review.dateChanged())render();
+  if((page==='review'||page==='today') && review.dateChanged())render();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateReviewDay()});
 let installPrompt = null;
@@ -183,10 +183,16 @@ function confirmAction(message,label=tx('确认','Confirm')){
 function chooseImportMode(count){
   return showAppDialog(tx(`格式检查通过，共 ${count} 条记录。请选择导入方式。合并将自动去重。`,`Validation passed: ${count} sessions. Choose an import mode. Merging removes duplicates.`),{title:tx('导入备份','Import backup'),focusIndex:2,actions:[{label:tx('合并导入','Merge'),value:'1'},{label:tx('覆盖导入','Replace'),value:'2',danger:true},{label:tx('取消','Cancel'),value:null}]});
 }
-function showToast(message){
+function showToast(message,undo){
   clearTimeout(toastTimer);document.querySelector('.app-toast')?.remove();
   const toast=document.createElement('div');toast.className='app-toast';toast.setAttribute('role','status');toast.textContent=message;
-  document.body.appendChild(toast);toastTimer=setTimeout(()=>toast.remove(),4500);
+  if(undo){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=tx('撤销','Undo');
+    button.onclick=()=>{clearTimeout(toastTimer);toast.remove();undo()};
+    toast.appendChild(button);
+  }
+  document.body.appendChild(toast);toastTimer=setTimeout(()=>toast.remove(),undo?3000:4500);
 }
 function activeElapsedMs(now=Date.now()){
   if(!state.active)return 0;
@@ -225,6 +231,8 @@ async function exportData(button){
 
 const scrollPositions = new Map();
 function navigate(destination,{back=false}={}) {
+  if(page==='today' && destination!==page)document.querySelector('.app-toast button')?.parentElement.remove();
+  if(destination==='review' && (page==='today'||page==='profile'))review.setOrigin(page);
   if(destination==='add' && page!=='add') startMode='focus';
   if(!back) scrollPositions.set(page,document.querySelector('main')?.scrollTop || 0);
   page=destination;
@@ -274,12 +282,13 @@ function todayView() {
   const date = new Intl.DateTimeFormat(isEn()?'en-US':'zh-CN', { month:'long', day:'numeric', weekday:'long' }).format(now);
   const total = todayMinutes(), percent = Math.min(100, Math.round(total/state.goal*100));
   const recent = todaySessions();
-  return `<section class="hero"><p class="eyebrow">${date}</p><h1>${tx('今天，也在<br><em>成为更好的自己。</em>','Today, become<br><em>a better version of yourself.</em>')}</h1><p class="quote">${tx('把时间放在重要的事情上，答案会慢慢出现。','Give time to what matters. The answers will follow.')}</p></section>
+  return `<p class="eyebrow today-date">${date}</p>
   ${state.active ? activeCard() : `<button class="start-card" data-page="add"><span><b>${tx('开始一次专注学习','Start a focus session')}</b><small>${tx('选择科目，记录这段时间','Choose a subject and track your time')}</small></span><i>→</i></button>`}
   <section class="progress-card">
     <div class="ring" style="--p:${percent*3.6}deg"><div><b>${percent}</b><small>%</small></div></div>
     <div class="progress-copy"><p class="eyebrow">${tx('今日进度','TODAY')}</p><h2>${minsText(total)}</h2><p>${tx('目标','Goal')} ${minsText(state.goal)} · ${percent>=100?tx('今日目标已达成','Goal achieved'):tx('还差 ','Remaining ')+minsText(Math.max(0,state.goal-total))}</p></div>
   </section>
+  ${review.home()}
   <section class="section-head"><div><p class="eyebrow">TODAY</p><h2>${tx('今日记录','Today’s records')}</h2></div><button data-page="history">${tx('查看全部','View all')}</button></section>
   <div class="session-list">${recent.length ? recent.map(sessionCard).join('') : empty(tx('今天还没有完成记录','No records yet today'),tx('开始一次专注，让今天留下痕迹。','Start a session and make today count.'))}</div>`;
 }
@@ -520,6 +529,7 @@ function empty(a,b){return `<div class="empty"><i>○</i><b>${a}</b><p>${b}</p><
 function streak(){const days=new Set(state.sessions.map(s=>s.date));let n=0,d=new Date();while(days.has(localDay(d))){n++;d.setDate(d.getDate()-1)}return n}
 
 function render(scrollTop=document.querySelector('main')?.scrollTop || 0){
+  review.unbind();
   unbindSessionInteractions();
   clearInterval(timerTick);
   const retained=liveDeletedSessions(state.deletedSessions);
@@ -530,10 +540,10 @@ function render(scrollTop=document.querySelector('main')?.scrollTop || 0){
   $app.innerHTML=shell(page.startsWith('review') ? review.view(page) : (views[page]||todayView)()); bind();
   const main=document.querySelector('main');
   if(main)main.scrollTop=scrollTop;
-  if(page==='review')timerTick=setInterval(updateReviewDay,30000);
+  if(page==='review'||page==='today')timerTick=setInterval(updateReviewDay,30000);
 }
 function bind(){
-  if(page.startsWith('review'))review.bind(page);
+  if(page.startsWith('review')||page==='today')review.bind(page);
   if(page==='categories'||page==='archived-categories')bindCategoryManager();
   const chart=document.querySelector('.weekly-chart');
   if(chart){

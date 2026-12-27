@@ -32,18 +32,85 @@ export function schedule(plan) {
   }).filter(task => task.done || !plan.ended);
 }
 
-export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAction, appAlert}) {
+function deviceDay(){
+  const now=new Date();
+  return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+}
+
+// Only animate the text, leaving the button and its hit area in place.
+function watchTitles(root){
+  if(typeof IntersectionObserver==='undefined'||typeof ResizeObserver==='undefined')return;
+  const visible=new Set(), running=new Map();
+  function update(){
+    let delay=0;
+    for(const button of visible){
+      const text=button.firstElementChild;
+      const width=button.getBoundingClientRect().width;
+      const distance=text.getBoundingClientRect().width-width;
+      const previous=running.get(button);
+      if(previous?.distance===distance){
+        if(document.hidden)previous.animation.pause();
+        else if(previous.animation.playState==='paused')previous.animation.play();
+        // A new row can enter the viewport just after the previous batch.
+        delay=Math.max(delay,previous.delay+1000-previous.animation.currentTime);
+        continue;
+      }
+      previous?.animation.cancel();
+      running.delete(button);
+      if(distance<=0 || !width)continue;
+      const travel=distance*1000/20, duration=4000+travel;
+      const start='translateX(0)',end=`translateX(-${distance}px)`;
+      const animation=text.animate([
+        {transform:start},{transform:start,offset:2000/duration},
+        {transform:end,offset:1-2000/duration},{transform:end}
+      ],{duration,delay,iterations:Infinity,easing:'linear'});
+      if(document.hidden)animation.pause();
+      running.set(button,{distance,animation,delay});
+      delay+=1000;
+    }
+  }
+  const resize=new ResizeObserver(update);
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting)visible.add(target);
+      else{
+        visible.delete(target);
+        running.get(target)?.animation.pause();
+      }
+    }
+    update();
+  });
+  root.querySelectorAll('[data-review-action="detail"]').forEach(button=>{
+    observer.observe(button);
+    resize.observe(button);
+    resize.observe(button.firstElementChild);
+  });
+  document.addEventListener('visibilitychange',update);
+  return ()=>{
+    observer.disconnect();
+    resize.disconnect();
+    document.removeEventListener('visibilitychange',update);
+    visible.clear();
+    running.forEach(({animation})=>animation.cancel());
+  };
+}
+
+export function createReview({tx, escapeHtml: esc, today=deviceDay, go, refresh, confirmAction, appAlert, showToast}) {
   const emptyStore = {plans: [], weeks: 1};
   let store;
-  let selectedId, calendarDay, lastToday, detailBack = 'review';
+  let selectedId, calendarDay, lastToday, detailBack = 'review', origin='profile';
+  let stopTitles;
+  function unbind(){stopTitles?.();stopTitles=undefined}
   let search = '', typeFilter = '', statusFilter = '';
-  // Load on entering Review so storage problems cannot interrupt the focus timer.
+  // A corrupt review store must not prevent the focus timer from rendering.
   function load() {
     if (store) return true;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const data = raw ? JSON.parse(raw) : emptyStore;
       if (!Array.isArray(data.plans) || ![1,2,3,4].includes(data.weeks)) throw Error();
+      if (!data.plans.every(p=>p && ['id','name','type','start'].every(k=>typeof p[k]==='string') &&
+        Array.isArray(p.offsets) && Array.isArray(p.history))) throw Error();
       store = data;
       return true;
     } catch {
@@ -63,7 +130,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
   const status = plan => plan.ended ? 'ended' : plan.history.length === plan.offsets.length ? 'complete' : 'active';
   const statusName = key => ({active:tx('进行中','Active'), complete:tx('已完成','Completed'), ended:tx('提前结束','Ended early')})[key];
   const selected = () => store.plans.find(plan => plan.id === selectedId);
-  const button = (label, action, value='') => `<button type="button" data-review-action="${action}" data-value="${esc(value)}">${esc(label)}</button>`;
+  const button = (label, action, value='') => `<button type="button" data-review-action="${action}" data-value="${esc(value)}">${action==='detail'?`<span>${esc(label)}</span>`:esc(label)}</button>`;
   const round = task => tx(`第 ${task.index+1} / ${task.plan.offsets.length} 次`,`Review ${task.index+1} of ${task.plan.offsets.length}`);
   function updatePlan(plan, patch) {
     return save({...store, plans:store.plans.map(p => p.id === plan.id ? {...p,...patch} : p)});
@@ -72,18 +139,45 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
     return tasks.map(task => {
       const {plan,due,done} = task;
       const late = Math.round((dateNumber(day)-dateNumber(due))/DAY);
-      const tag = done ? tx('已完成','Done') : late > 0 ? tx(`逾期 ${late} 天`,`${late} days overdue`) : '';
+      const tag = done ? tx('已完成','Done') : late > 0 ? tx(`逾期 ${late} 天`,`${late} ${late===1?'day':'days'} overdue`) : '';
       const toggle = interactive ? `<button type="button" class="review-check" data-review-action="${done?'undo':'finish'}" data-value="${esc(plan.id)}" aria-pressed="${Boolean(done)}" aria-label="${esc(tx('完成复习：','Complete review: ')+plan.name)}">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10" stroke-width="1.7"/>${done?'<path d="m7 12 3.4 3.5 6.7-7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg>
       </button>` : '';
       return `<li class="review-row${done?' is-done':''}">${toggle}<div>${button(plan.name,'detail',plan.id)}<small><span>${esc(plan.type)}</span><span>· ${round(task)}${tag?' · '+tag:''}</span></small></div></li>`;
     }).join('');
   }
-  function overview(day) {
+  function todayTasks(day) {
     const tasks = store.plans.flatMap(schedule);
     const pending = tasks.filter(t => t.index === t.plan.history.length && t.due <= day)
       .sort((a,b) => a.due.localeCompare(b.due));
     const completed = tasks.filter(t => t.done === day);
+    return {tasks,pending,completed,progress:`${completed.length}/${pending.length+completed.length}`};
+  }
+  function currentDay(){
+    const day=today();
+    if(day!==lastToday)calendarDay=day;
+    lastToday=day;
+    return day;
+  }
+  function home(){
+    const day=currentDay();
+    if(!load())return '';
+    const {pending,completed,progress}=todayTasks(day);
+    if(!pending.length && !completed.length)return '';
+    if(!pending.length)return `<button type="button" data-page="review" class="chart-card home-review review-complete">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.4 3.5 6.7-7"/></svg>
+      <strong>${tx('今日复习全部完成','All reviews done today')}</strong><span>${progress}</span></button>`;
+    return `<section class="chart-card review-page home-review">
+      <div class="review-head"><h2>${tx('今日复习','Today’s reviews')} <small>${progress}</small></h2>
+      <button type="button" data-page="review">${tx('查看全部','View all')}</button></div>
+      <ul>${rows(pending,day,true)}</ul></section>`;
+  }
+  function calendarTitle(day){
+    const label=new Intl.DateTimeFormat(tx('zh-CN','en-US'),{month:'long',day:'numeric',timeZone:'UTC'}).format(dateNumber(calendarDay));
+    return calendarDay===day?tx('今天 · ','Today · ')+label:label;
+  }
+  function overview(day) {
+    const {tasks,pending,completed,progress}=todayTasks(day);
     const tomorrow = addDays(day,1);
     const upcoming = tasks.filter(t => !t.done && t.due === tomorrow);
     const monday = addDays(day,-((new Date(dateNumber(day)).getUTCDay()+6)%7));
@@ -93,12 +187,12 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
     const card = (label,count,body,empty) => `<section class="chart-card"><h2>${label} <small>${count}</small></h2>${body?`<ul>${body}</ul>`:`<p>${empty}</p>`}</section>`;
     const calendarTasks = dated(calendarDay);
     return `<button type="button" class="review-add" data-page="review-add">＋ ${tx('添加复习内容','Add review material')}</button>
-      ${card(tx('今日复习','Today'),`${completed.length}/${pending.length+completed.length}`,rows([...pending,...completed],day,true),tx('今日暂无复习任务','No reviews today.'))}
+      ${card(tx('今日复习','Today'),progress,rows([...pending,...completed],day,true),tx('今日暂无复习任务','No reviews today.'))}
       ${card(tx('明日复习','Tomorrow'),upcoming.length,rows(upcoming,tomorrow),tx('明日暂无复习任务','No reviews tomorrow.'))}
       <section class="chart-card"><div class="review-head"><h2>${tx('复习日历','Review calendar')}</h2><select id="review-weeks" aria-label="${tx('显示周数','Weeks to display')}">${[1,2,3,4].map(n=>`<option value="${n}" ${n===store.weeks?'selected':''}>${tx(n+' 周',n+(n===1?' week':' weeks'))}</option>`).join('')}</select></div>
       <div class="review-calendar">${tx('一 二 三 四 五 六 日','Mon Tue Wed Thu Fri Sat Sun').split(' ').map(s=>`<small>${s}</small>`).join('')}
-      ${dates.map(date=>`<button type="button" data-review-action="date" data-value="${date}" aria-label="${date} · ${tx('任务','Tasks')} ${dated(date).length}" aria-pressed="${calendarDay===date}"><span>${Number(date.slice(5,7))}/${Number(date.slice(8))}</span><b>${dated(date).length}</b></button>`).join('')}</div>
-      <h3>${calendarDay}</h3>${calendarTasks.length?`<ul>${rows(calendarTasks,calendarDay)}</ul>`:`<p>${tx('当天暂无复习任务','No reviews on this date.')}</p>`}</section>`;
+      ${dates.map(date=>`<button type="button" data-review-action="date" data-value="${date}" ${date===day?'aria-current="date" ':''}aria-label="${date} · ${tx('任务','Tasks')} ${dated(date).length}" aria-pressed="${calendarDay===date}"><span>${Number(date.slice(5,7))}/${Number(date.slice(8))}</span><b>${dated(date).length}</b></button>`).join('')}</div>
+      <h3>${calendarTitle(day)}</h3>${calendarTasks.length?`<ul>${rows(calendarTasks,calendarDay)}</ul>`:`<p>${tx('当天暂无复习任务','No reviews on this date.')}</p>`}</section>`;
   }
   function managementRows() {
     const plans=store.plans.filter(p=>(!typeFilter||p.type===typeFilter)&&(!statusFilter||status(p)===statusFilter)&&p.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -140,7 +234,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       <button class="review-add" type="submit">${plan?tx('保存修改','Save changes'):tx('确认生成计划','Create plan')}</button></form>`;
   }
   function navigation(page) {
-    const overview = {title:tx('复习规划','Review planner'),back:'profile'};
+    const overview = {title:tx('复习规划','Review planner'),back:origin};
     if (!load()) return overview;
     const manage = {title:tx('内容管理','Manage materials'),back:'review'};
     switch(page){
@@ -153,7 +247,7 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
   }
   function view(page) {
     if (!load()) return tx('无法读取本机复习数据。','Could not read local review data.');
-    lastToday=today();
+    currentDay();
     const plan=selected();
     let content;
     switch(page){
@@ -198,9 +292,15 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       if(save({...store,plans:[plan,...store.plans]}))go('review');
     };
   }
+  function undoCompletion(id,history){
+    const plan=store.plans.find(p=>p.id===id);
+    if(plan && plan.history===history && history.at(-1)===today() &&
+      updatePlan(plan,{history:history.slice(0,-1)}))refresh();
+  }
   function bind(page) {
     const root=document.querySelector('.review-page');
     if(!root)return;
+    stopTitles=watchTitles(root);
     const formElement=root.querySelector('form');
     if(formElement)bindForm(formElement,page==='review-edit');
     const weeks=root.querySelector('#review-weeks');
@@ -210,6 +310,8 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       const filter=()=>{
         search=searchBox.value;typeFilter=typeBox.value;statusFilter=statusBox.value;
         root.querySelector('#review-results').innerHTML=managementRows();
+        unbind();
+        stopTitles=watchTitles(root);
       };
       searchBox.oninput=filter;typeBox.onchange=filter;statusBox.onchange=filter;
     }
@@ -224,15 +326,25 @@ export function createReview({tx, escapeHtml: esc, today, go, refresh, confirmAc
       const day=today();
       if(action==='finish'){
         const next=schedule(plan)[plan.history.length];
-        if(next && next.due<=day && updatePlan(plan,{history:[...plan.history,day]}))refresh();
+        const history=[...plan.history,day];
+        if(next && next.due<=day && updatePlan(plan,{history})){
+          refresh();
+          if(page==='today'){
+            document.querySelector('.review-complete')?.scrollIntoView?.({block:'center'});
+            showToast(tx('已完成本次复习','Review completed'),()=>undoCompletion(plan.id,history));
+          }
+        }
       }else if(action==='undo'){
-        if(plan.history.at(-1)===day && updatePlan(plan,{history:plan.history.slice(0,-1)}))refresh();
+        undoCompletion(plan.id,plan.history);
       }else if(action==='end' && await confirmAction(tx('提前结束这个计划？已完成的复习历史将保留。','End this plan early? Completed reviews will be kept.'))){
         if(updatePlan(plan,{ended:true}))refresh();
       }else if(action==='delete' && await confirmAction(tx('删除这篇内容和全部复习历史？','Delete this material and its review history?'))){
-        if(save({...store,plans:store.plans.filter(p=>p.id!==plan.id)}))go('review-manage',{back:detailBack==='review-manage'});
+        if(save({...store,plans:store.plans.filter(p=>p.id!==plan.id)})){
+          const destination=detailBack==='today'?'today':'review-manage';
+          go(destination,{back:detailBack===destination});
+        }
       }
     };
   }
-  return {view,bind,navigation,dateChanged:()=>lastToday!==today()};
+  return {view,home,bind,unbind,navigation,setOrigin:page=>{origin=page},dateChanged:()=>lastToday!==today()};
 }

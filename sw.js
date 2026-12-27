@@ -1,4 +1,4 @@
-const CACHE = 'zhishi-v54';
+const CACHE = 'zhishi-v55';
 const ASSETS = ['./', './index.html', './styles.css', './heatmap.css', './theme.css', './app.js', './review.js', './changelog-data.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   self.skipWaiting();
